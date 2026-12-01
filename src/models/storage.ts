@@ -1,5 +1,5 @@
 import { Encryption } from "./encryption";
-import { OTPEntry, OTPType, OTPAlgorithm, CodeState } from "./otp";
+import { OTPEntry, OTPType, OTPAlgorithm, OTPUtil, CodeState } from "./otp";
 import { StorageLocation, UserSettings } from "./settings";
 import { DataType } from "./otp";
 // Thrown when EntryStorage refuses to add entries. messageKey is the i18n
@@ -594,11 +594,11 @@ export class EntryStorage {
         entry = plainEntry;
       }
 
-      // remove unnecessary fields
-      if (
-        !(entry.type === OTPType[OTPType.hotp]) &&
-        !(entry.type === OTPType[OTPType.hhex])
-      ) {
+      const type = OTPUtil.readType(entry.type);
+      if (type !== undefined) {
+        entry.type = OTPType[type];
+      }
+      if (type !== OTPType.hotp && type !== OTPType.hhex) {
         delete entry.counter;
       }
 
@@ -626,8 +626,11 @@ export class EntryStorage {
         delete entry.digits;
       }
 
-      if (entry.algorithm === OTPAlgorithm[OTPAlgorithm.SHA1]) {
+      const algorithm = OTPUtil.readAlgorithm(entry.algorithm);
+      if (algorithm === OTPAlgorithm.SHA1) {
         delete entry.algorithm;
+      } else if (algorithm !== undefined) {
+        entry.algorithm = OTPAlgorithm[algorithm];
       }
 
       delete entry.pinned;
@@ -743,16 +746,6 @@ export class EntryStorage {
         continue;
       }
 
-      // type and algorithm are stored as their names (e.g. "hotp", "SHA256"),
-      // not numbers, so parseInt would yield NaN and silently fall back to the
-      // default. Map the name back to the enum instead. Fixes imported HOTP /
-      // Steam entries becoming TOTP (Authenticator-Extension/Authenticator#1292,
-      // #405) and SHA256/SHA512 reverting to SHA1 (#1442, #1294, #1089).
-      const typeFromName = OTPType[data[hash].type as keyof typeof OTPType];
-      const rawAlgorithm = data[hash].algorithm;
-      const algorithmFromName = rawAlgorithm
-        ? OTPAlgorithm[rawAlgorithm.toUpperCase() as keyof typeof OTPAlgorithm]
-        : undefined;
       const entryData: {
         account: string;
         encrypted: false;
@@ -768,7 +761,7 @@ export class EntryStorage {
         algorithm: OTPAlgorithm;
         pinned: boolean;
       } = {
-        type: typeof typeFromName === "number" ? typeFromName : OTPType.totp,
+        type: OTPUtil.readType(data[hash].type) ?? OTPType.totp,
         index: data[hash].index || 0,
         issuer: data[hash].issuer || "",
         host: data[hash].host || "",
@@ -779,9 +772,7 @@ export class EntryStorage {
         period: data[hash].period || 30,
         digits: data[hash].digits || 6,
         algorithm:
-          typeof algorithmFromName === "number"
-            ? algorithmFromName
-            : OTPAlgorithm.SHA1,
+          OTPUtil.readAlgorithm(data[hash].algorithm) ?? OTPAlgorithm.SHA1,
         pinned: data[hash].pinned || false,
         hash: data[hash].hash || hash,
       };
@@ -793,11 +784,6 @@ export class EntryStorage {
       // If invalid digits, then use default.
       if (entryData.digits > 10 || entryData.digits < 1) {
         entryData.digits = 6;
-      }
-
-      // If invalid algorithm, then use default
-      if (!OTPAlgorithm[entryData.algorithm]) {
-        entryData.algorithm = OTPAlgorithm.SHA1;
       }
 
       if (/^(blz-|bliz-)/.test(entryData.secret)) {
@@ -916,33 +902,10 @@ export class EntryStorage {
         entryData.hash = hash;
       }
 
-      if (!entryData.type) {
-        entryData.type = OTPType[OTPType.totp];
-      }
-
-      let type: OTPType;
-      switch (entryData.type) {
-        case "totp":
-        case "hotp":
-        case "battle":
-        case "steam":
-        case "hex":
-        case "hhex":
-          type = OTPType[entryData.type];
-          break;
-        default:
-          // we need correct the type here
-          // and save it
-          type = OTPType.totp;
-          entryData.type = OTPType[OTPType.totp];
-      }
+      const type = OTPUtil.readType(entryData.type) ?? OTPType.totp;
 
       let period: number | undefined;
-      if (
-        entryData.type === OTPType[OTPType.totp] &&
-        entryData.period &&
-        entryData.period > 0
-      ) {
+      if (type === OTPType.totp && entryData.period && entryData.period > 0) {
         period = entryData.period;
       }
 
@@ -958,8 +921,8 @@ export class EntryStorage {
         counter: entryData.counter,
         period,
         digits: entryData.digits ? Number(entryData.digits) : undefined,
-        // @ts-expect-error - it's fine if this ends up undefined
-        algorithm: OTPAlgorithm[entryData.algorithm],
+        algorithm:
+          OTPUtil.readAlgorithm(entryData.algorithm) ?? OTPAlgorithm.SHA1,
         pinned: entryData.pinned,
       });
 

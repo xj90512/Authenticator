@@ -35,7 +35,32 @@ export interface OTPAlgorithmSpec {
   length: number;
 }
 
+// Numeric TypeScript enums map names to numbers and numbers back to names.
+// Stored backups can contain either side of that mapping.
+function readStoredEnum<T extends number>(
+  values: Record<string, T | string>,
+  value: unknown,
+): T | undefined {
+  if (typeof value !== "number" && typeof value !== "string") {
+    return undefined;
+  }
+  const member = values[value];
+  const numericValue = typeof member === "string" ? values[member] : member;
+  return typeof numericValue === "number" ? numericValue : undefined;
+}
+
 export class OTPUtil {
+  static readType(value: unknown): OTPType | undefined {
+    return readStoredEnum(OTPType, value);
+  }
+
+  static readAlgorithm(value: unknown): OTPAlgorithm | undefined {
+    return readStoredEnum(
+      OTPAlgorithm,
+      typeof value === "string" ? value.toUpperCase() : value,
+    );
+  }
+
   static getOTPAlgorithmSpec(otpAlgorithm: OTPAlgorithm): OTPAlgorithmSpec {
     switch (otpAlgorithm) {
       case OTPAlgorithm.GOST3411_2012_256:
@@ -249,8 +274,8 @@ export class OTPEntry implements OTPEntryInterface {
     }
 
     this.account = decryptedData.account || "";
-    // @ts-expect-error need a better way to do this
-    this.algorithm = OTPAlgorithm[decryptedData.algorithm] || OTPAlgorithm.SHA1;
+    this.algorithm =
+      OTPUtil.readAlgorithm(decryptedData.algorithm) ?? OTPAlgorithm.SHA1;
     this.counter = decryptedData.counter || 0;
     this.digits = decryptedData.digits || 6;
     this.issuer = decryptedData.issuer || "";
@@ -263,8 +288,7 @@ export class OTPEntry implements OTPEntryInterface {
     this.period = decryptedData.period || 30;
     this.pinned = decryptedData.pinned || false;
     this.secret = decryptedData.secret;
-    // @ts-expect-error need a better way to do this
-    this.type = OTPType[decryptedData.type] || OTPType.totp;
+    this.type = OTPUtil.readType(decryptedData.type) ?? OTPType.totp;
 
     if (this.type !== OTPType.hotp && this.type !== OTPType.hhex) {
       this.generate();

@@ -199,6 +199,7 @@ import { defineComponent } from "vue";
 import IconGoogleDrive from "../../../svg/google-drive.svg";
 import { isChrome, isFirefox, isSafari } from "../../browser";
 import { saveICloudBackup } from "../../models/backup";
+import { OTPAlgorithm, OTPType, OTPUtil } from "../../models/otp";
 import { stripBoundHost } from "../../utils";
 import { useStyleStore } from "../../store/Style";
 import { useCurrentViewStore } from "../../store/CurrentView";
@@ -302,11 +303,9 @@ export default defineComponent({
 });
 
 function hasUnsupportedAccounts(exportData: { [h: string]: RawOTPStorage }) {
-  for (const entry of Object.keys(exportData)) {
-    if (
-      exportData[entry].type === "battle" ||
-      exportData[entry].type === "steam"
-    ) {
+  for (const entry of Object.values(exportData)) {
+    const type = OTPUtil.readType(entry.type);
+    if (type === OTPType.battle || type === OTPType.steam) {
       return true;
     }
   }
@@ -330,6 +329,9 @@ function getOneLineOtpBackupFile(entryData: { [hash: string]: RawOTPStorage }) {
   const otpAuthLines: string[] = [];
   for (const hash of Object.keys(entryData)) {
     const otpStorage = entryData[hash];
+    if (!otpStorage.secret) {
+      continue;
+    }
     // Work on local copies — entryData is the live Vuex export state; mutating
     // it here corrupted the stored issuer/account (stripped colons, %-encoded)
     // for later JSON backups and double-encoded on a repeat .txt download.
@@ -351,15 +353,17 @@ function getOneLineOtpBackupFile(entryData: { [hash: string]: RawOTPStorage }) {
       ? removeUnsafeData(otpStorage.account)
       : "";
     const label = safeIssuer ? safeIssuer + ":" + safeAccount : safeAccount;
+    const entryType = OTPUtil.readType(otpStorage.type);
     let type = "";
-    if (otpStorage.type === "totp" || otpStorage.type === "hex") {
+    if (entryType === OTPType.totp || entryType === OTPType.hex) {
       type = "totp";
-    } else if (otpStorage.type === "hotp" || otpStorage.type === "hhex") {
+    } else if (entryType === OTPType.hotp || entryType === OTPType.hhex) {
       type = "hotp";
     } else {
       continue;
     }
 
+    const algorithm = OTPUtil.readAlgorithm(otpStorage.algorithm);
     const otpAuthLine =
       "otpauth://" +
       type +
@@ -373,7 +377,7 @@ function getOneLineOtpBackupFile(entryData: { [hash: string]: RawOTPStorage }) {
         ? "&period=" + otpStorage.period
         : "") +
       (otpStorage.digits ? "&digits=" + otpStorage.digits : "") +
-      (otpStorage.algorithm ? "&algorithm=" + otpStorage.algorithm : "");
+      (algorithm !== undefined ? "&algorithm=" + OTPAlgorithm[algorithm] : "");
 
     otpAuthLines.push(otpAuthLine);
   }
