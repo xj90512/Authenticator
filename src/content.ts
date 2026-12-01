@@ -1,19 +1,26 @@
 // @ts-expect-error - injected by vue-svg-loader
 import scanGIF from "../images/scan.gif";
 
-// One capture per "capture" message. Kept in module scope rather than in the
-// DOM or sessionStorage, which the page can read and write: the overlay stays
-// in the page after a scan, so without this the page could re-show it or
-// dispatch its own mouseup to capture again.
-let captureArmed = false;
+// Keep the one-shot capture ID in the isolated script world. The overlay
+// remains in the DOM after a scan and can be shown again by the page.
+let captureId: string | undefined;
+let captureTimer: number | undefined;
 
-if (!document.getElementById("__ga_grayLayout__")) {
+const captureWorld = globalThis as typeof globalThis & {
+  authenticatorQrListenerInstalled?: boolean;
+};
+if (!captureWorld.authenticatorQrListenerInstalled) {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     switch (message.action) {
       case "capture":
-        sendResponse("beginCapture");
-        captureArmed = true;
+        if (typeof message.captureId !== "string") {
+          break;
+        }
+        stopCapture();
+        captureId = message.captureId;
         showGrayLayout();
+        window.addEventListener("keydown", handleCaptureKeydown, true);
+        sendResponse("beginCapture");
         break;
       case "errorqr":
         alert(chrome.i18n.getMessage("errorqr"));
@@ -39,21 +46,9 @@ if (!document.getElementById("__ga_grayLayout__")) {
       case "migrationsuccess":
         alert(chrome.i18n.getMessage("updateSuccess"));
         break;
-      case "pastecode":
-        pasteCode(message.code);
+      case "stopCapture":
+        stopCapture();
         break;
-      case "stopCapture": {
-        const captureBox = document.getElementById("__ga_captureBox__");
-        if (captureBox) {
-          captureBox.style.display = "none";
-        }
-
-        const grayLayout = document.getElementById("__ga_grayLayout__");
-        if (grayLayout) {
-          grayLayout.style.display = "none";
-        }
-        break;
-      }
       default:
         // invalid command, ignore it
         break;
@@ -63,10 +58,29 @@ if (!document.getElementById("__ga_grayLayout__")) {
     // never came for the other actions (e.g. errorqr when a scan finds no QR),
     // making the background sender's sendMessage promise reject.
   });
+  captureWorld.authenticatorQrListenerInstalled = true;
 }
 
-sessionStorage.setItem("captureBoxPositionLeft", "0");
-sessionStorage.setItem("captureBoxPositionTop", "0");
+function handleCaptureKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    stopCapture();
+  }
+}
+
+function stopCapture() {
+  captureId = undefined;
+  window.clearTimeout(captureTimer);
+  captureTimer = undefined;
+  window.removeEventListener("keydown", handleCaptureKeydown, true);
+
+  for (const id of ["__ga_captureBox__", "__ga_grayLayout__"]) {
+    const element = document.getElementById(id);
+    if (element) {
+      element.style.display = "none";
+    }
+  }
+}
 
 function showGrayLayout() {
   let grayLayout = document.getElementById("__ga_grayLayout__");
@@ -77,7 +91,6 @@ function showGrayLayout() {
     const scan = document.createElement("div");
     scan.className = "scan";
     scan.id = "__ga_scan__";
-    scan.style.background = `url('${scanGIF}') no-repeat center`;
     grayLayout.appendChild(scan);
     const captureBox = document.createElement("div");
     captureBox.id = "__ga_captureBox__";
@@ -96,12 +109,16 @@ function showGrayLayout() {
     grayLayout.ondragstart = () => false;
     grayLayout.style.userSelect = "none";
   }
+  const scan = document.getElementById("__ga_scan__");
+  if (scan) {
+    scan.style.background = `url('${scanGIF}') no-repeat center`;
+  }
   grayLayout.style.display = "block";
 }
 
 function grayLayoutDown(event: MouseEvent) {
   // Synthetic events come from the page, not the user.
-  if (!event.isTrusted || !captureArmed) {
+  if (!event.isTrusted || !captureId) {
     return;
   }
   if (event.button === 1 || event.button === 2) {
@@ -172,7 +189,8 @@ function grayLayoutMove(event: MouseEvent) {
 }
 
 function grayLayoutUp(event: MouseEvent) {
-  if (!event.isTrusted || !captureArmed) {
+  const claimedId = captureId;
+  if (!event.isTrusted || !claimedId) {
     return;
   }
   const grayLayout = document.getElementById("__ga_grayLayout__");
@@ -180,15 +198,11 @@ function grayLayoutUp(event: MouseEvent) {
   if (!captureBox || !grayLayout) {
     return;
   }
-  captureArmed = false;
-
-  setTimeout(() => {
-    captureBox.style.display = "none";
-    grayLayout.style.display = "none";
-  }, 100);
+  captureId = undefined;
 
   if (event.button === 1 || event.button === 2) {
     event.preventDefault();
+    captureTimer = window.setTimeout(stopCapture, 100);
     return;
   }
 
@@ -211,133 +225,35 @@ function grayLayoutUp(event: MouseEvent) {
       Number(sessionStorage.getItem("captureBoxPositionTop")) - event.clientY,
     ) - 1;
 
-  // make sure captureBox and grayLayout is hidden
-  setTimeout(() => {
-    chrome.runtime
-      .sendMessage({
-        action: "getCapture",
-        info: {
-          captureBoxLeft,
-          captureBoxTop,
-          captureBoxWidth,
-          captureBoxHeight,
-          // Sent so the background can recover the display's device pixel ratio
-          // (bitmap.width / windowInnerWidth) when cropping the captured image.
-          windowInnerWidth: window.innerWidth,
-        },
-      })
-      .catch(() => {
-        // The background listener never sendResponse()s or returns true for
-        // getCapture (see background.ts), so a normal round-trip resolves
-        // with undefined and never reaches here. This only rejects when the
-        // service worker itself is unreachable (e.g. failed to start), which
-        // otherwise left the user staring at a capture box that silently did
-        // nothing.
-        alert(chrome.i18n.getMessage("capture_failed"));
-      });
-  }, 200);
+  captureTimer = window.setTimeout(() => {
+    stopCapture();
+    // Give the browser time to repaint the page without the overlay.
+    captureTimer = window.setTimeout(() => {
+      captureTimer = undefined;
+      chrome.runtime
+        .sendMessage({
+          action: "getCapture",
+          captureId: claimedId,
+          info: {
+            captureBoxLeft,
+            captureBoxTop,
+            captureBoxWidth,
+            captureBoxHeight,
+            // Sent so the background can recover the display's device pixel ratio
+            // (bitmap.width / windowInnerWidth) when cropping the captured image.
+            windowInnerWidth: window.innerWidth,
+          },
+        })
+        .catch(() => {
+          // The background listener never sendResponse()s or returns true for
+          // getCapture (see background.ts), so a normal round-trip resolves
+          // with undefined and never reaches here. This only rejects when the
+          // service worker itself is unreachable (e.g. failed to start), which
+          // otherwise left the user staring at a capture box that silently did
+          // nothing.
+          alert(chrome.i18n.getMessage("capture_failed"));
+        });
+    }, 100);
+  }, 100);
   return false;
 }
-
-// Skip inputs the user can't see (hidden honeypots, off-screen fields) so the
-// code doesn't land in the wrong box. checkVisibility is guarded for older
-// browsers that don't support it. (#1273, #1136)
-function isVisibleInput(input: HTMLInputElement) {
-  return typeof input.checkVisibility !== "function" || input.checkVisibility();
-}
-
-function pasteCode(code: string) {
-  const _inputBoxes = document.getElementsByTagName("input");
-  const inputBoxes: HTMLInputElement[] = [];
-  for (let i = 0; i < _inputBoxes.length; i++) {
-    if (
-      (_inputBoxes[i].type === "text" ||
-        _inputBoxes[i].type === "number" ||
-        _inputBoxes[i].type === "tel" ||
-        _inputBoxes[i].type === "password") &&
-      isVisibleInput(_inputBoxes[i])
-    ) {
-      inputBoxes.push(_inputBoxes[i]);
-    }
-  }
-  if (!inputBoxes.length) {
-    return;
-  }
-  const identities = [
-    "2fa",
-    "otp",
-    "authenticator",
-    "factor",
-    "code",
-    "totp",
-    "twoFactorCode",
-  ];
-  for (const inputBox of inputBoxes) {
-    for (const identity of identities) {
-      if (
-        inputBox.name.toLowerCase().indexOf(identity) >= 0 ||
-        inputBox.id.toLowerCase().indexOf(identity) >= 0
-      ) {
-        if (!inputBox.value || /^(\d{6}|\d{8})$/.test(inputBox.value)) {
-          inputBox.value = code;
-          fireInputEvents(inputBox);
-        }
-        return;
-      }
-    }
-  }
-
-  const activeInputBox =
-    document.activeElement && document.activeElement.tagName === "INPUT"
-      ? document.activeElement
-      : null;
-  if (activeInputBox) {
-    const inputBox = activeInputBox as HTMLInputElement;
-    if (!inputBox.value || /^(\d{6}|\d{8})$/.test(inputBox.value)) {
-      inputBox.value = code;
-      fireInputEvents(inputBox);
-    }
-    return;
-  }
-
-  for (const inputBox of inputBoxes) {
-    if (
-      (!inputBox.value || /^(\d{6}|\d{8})$/.test(inputBox.value)) &&
-      inputBox.type !== "password"
-    ) {
-      inputBox.value = code;
-      fireInputEvents(inputBox);
-      return;
-    }
-  }
-  return;
-}
-
-function fireInputEvents(inputBox: HTMLInputElement) {
-  const events = [
-    new KeyboardEvent("keydown"),
-    new KeyboardEvent("keyup"),
-    new KeyboardEvent("keypress"),
-    new Event("input", { bubbles: true }),
-    new Event("change", { bubbles: true }),
-  ];
-  for (const event of events) {
-    inputBox.dispatchEvent(event);
-  }
-  return;
-}
-
-window.onkeydown = (event: KeyboardEvent) => {
-  if (event.key === "Escape") {
-    event.preventDefault();
-    const grayLayout = document.getElementById("__ga_grayLayout__");
-    const captureBox = document.getElementById("__ga_captureBox__");
-
-    if (grayLayout) {
-      grayLayout.style.display = "none";
-    }
-    if (captureBox) {
-      captureBox.style.display = "none";
-    }
-  }
-};

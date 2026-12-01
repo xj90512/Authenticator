@@ -8,7 +8,10 @@ import {
   sameStoredValue,
 } from "../models/storage";
 import { Encryption } from "../models/encryption";
-import { disconnectDrive } from "../models/backup";
+import {
+  disconnectDrive,
+  reencryptFirefoxDriveCredentials,
+} from "../models/backup";
 import { useBackupStore } from "./Backup";
 import { legacyDecryptToHex } from "../models/legacy-decrypt";
 import { OTPType, OTPAlgorithm } from "../models/otp";
@@ -518,6 +521,9 @@ export const useAccountsStore = defineStore("accounts", () => {
 
   async function changePassphrase(password: string) {
     if (password) {
+      const previousEncryption = encryption.value.get(
+        defaultEncryption.value,
+      ) as Encryption | undefined;
       // The hash of the user's password is used as the encryption key for user data.
       const rawSaltedHash = await genHash(password);
       // https://passlib.readthedocs.io/en/stable/lib/passlib.hash.argon2.html#format-algorithm
@@ -577,6 +583,10 @@ export const useAccountsStore = defineStore("accounts", () => {
         [key.id]: key,
       });
       await EntryStorage.set(entries.value);
+      await reencryptFirefoxDriveCredentials(
+        previousEncryption,
+        new Encryption(saltedHash, key.id),
+      );
       // remove unlinked keys when there is at least one entry
       if (entries.value.length !== 0) {
         for (const storedKey of keyList) {
@@ -631,7 +641,7 @@ export const useAccountsStore = defineStore("accounts", () => {
       setDefaultEncryption("");
 
       // Cloud backup is available only with a master password.
-      await disconnectDrive();
+      await disconnectDrive(true);
       await useBackupStore().init();
 
       await updateEntries();

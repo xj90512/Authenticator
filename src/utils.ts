@@ -1,34 +1,50 @@
 export async function getSiteName() {
-  const query = new URLSearchParams(document.location.search.substring(1));
-  const titleFromQuery = query.get("title");
+  const query = new URLSearchParams(document.location.search);
   const urlFromQuery = query.get("url");
 
-  if (titleFromQuery && urlFromQuery) {
-    return getSiteNameFromPage(
-      decodeURIComponent(titleFromQuery),
-      decodeURIComponent(urlFromQuery),
-    );
+  if (urlFromQuery) {
+    return getSiteNameFromPage(query.get("title"), urlFromQuery);
   }
 
-  const tab = await getCurrentTab();
+  const tab = await getPopupTargetTab();
   if (!tab) {
     return [null, null];
   }
   return getSiteNameFromTab(tab);
 }
 
+export async function getPopupTargetTab() {
+  const query = new URLSearchParams(document.location.search);
+  if (!query.has("popup")) {
+    return getCurrentTab();
+  }
+
+  // A detached popup targets the tab that opened it, if there was one.
+  const sourceId = query.get("tabId");
+  const tabId = Number(sourceId);
+  if (!sourceId || !/^\d+$/.test(sourceId) || !Number.isSafeInteger(tabId)) {
+    return undefined;
+  }
+
+  try {
+    return await chrome.tabs.get(tabId);
+  } catch {
+    // The originating tab may already be closed.
+    return undefined;
+  }
+}
+
 // For callers that already hold the tab, such as the background keyboard
 // autofill, where there is no document to read a query from.
 export function getSiteNameFromTab(tab: chrome.tabs.Tab) {
-  return getSiteNameFromPage(
-    tab.title?.replace(/[^a-z0-9]/gi, "").toLowerCase() ?? null,
-    tab.url ?? null,
-  );
+  return getSiteNameFromPage(tab.title ?? null, tab.url ?? null);
 }
 
 function getSiteNameFromPage(title: string | null, url: string | null) {
+  const normalizedTitle =
+    title?.replace(/[^a-z0-9]/gi, "").toLowerCase() ?? null;
   if (!url) {
-    return [title, null];
+    return [normalizedTitle, null];
   }
 
   const urlParser = new URL(url);
@@ -73,7 +89,7 @@ function getSiteNameFromPage(title: string | null, url: string | null) {
 
   nameFromDomain = nameFromDomain.replace(/-/g, "").toLowerCase();
 
-  return [title, nameFromDomain, hostname];
+  return [normalizedTitle, nameFromDomain, hostname];
 }
 
 export function shouldApplySearchFilter(
@@ -242,15 +258,6 @@ export async function getCurrentTab() {
   // `tab` will either be a `tabs.Tab` instance or `undefined`.
   const [tab] = await chrome.tabs.query(queryOptions);
   return tab;
-}
-
-// Grant one QR capture to this tab; the background claims it on getCapture.
-// The page writes and awaits it itself instead of messaging the background:
-// the popup closes right after starting a scan, and a message sent to a
-// stopped service worker from a page that closes this soon is lost, which
-// left the first scan doing nothing.
-export async function grantQrCapture(tabId: number) {
-  await chrome.storage.session.set({ captureTabId: tabId });
 }
 
 interface TabWithIdAndURL extends chrome.tabs.Tab {

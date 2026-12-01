@@ -1,7 +1,5 @@
 import "mocha";
-import * as chai from "chai";
 import { assert } from "chai";
-import * as sinonChai from "sinon-chai";
 import * as sinon from "sinon";
 import { mount, VueWrapper } from "@vue/test-utils";
 import { createTestingPinia } from "@pinia/testing";
@@ -9,15 +7,20 @@ import { createTestingPinia } from "@pinia/testing";
 import MenuPage from "../../../components/Popup/MenuPage.vue";
 import { useMenuStore } from "../../../store/Menu";
 
-chai.should();
-chai.use(sinonChai);
 mocha.setup("bdd");
 
 describe("MenuPage", () => {
-  // chrome.i18n.getMessage returns "" in the test extension, so titles bound
-  // to i18n.* render empty. Use a fixed map; only `feedback` is asserted on
-  // (the feedback button is found via *[title='Feedback']).
-  const i18n: { [key: string]: string } = { feedback: "Feedback" };
+  const i18n = {
+    advisor: "Advisor",
+    permissions: "Permissions",
+    backup: "Backup",
+    security: "Security",
+    sync_clock: "Sync clock",
+    resize_popup_page: "Preferences",
+    feedback: "Feedback",
+    source: "Source code",
+    about: "About",
+  };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let wrapper: VueWrapper<any>;
@@ -37,19 +40,13 @@ describe("MenuPage", () => {
     wrapper = mountMenu();
   });
 
-  describe("feedback button", () => {
-    it("opens the GitHub issues page", async () => {
-      const openStub = sinon.stub(window, "open");
-      await wrapper.find("*[title='Feedback']").trigger("click");
-      assert.ok(
-        openStub.calledWith(
-          "https://github.com/Hank076/Authenticator/issues",
-          "_blank",
-        ),
-        "window.open should be called with the GitHub issues URL",
-      );
-      openStub.restore();
-    });
+  it("keeps the backup and permissions entries without external menu links", () => {
+    assert.isTrue(wrapper.find('[title="Backup"]').exists());
+    assert.equal(wrapper.find("a").attributes("href"), "permissions.html");
+    assert.lengthOf(wrapper.findAll("a"), 1);
+    for (const label of ["Feedback", "Source code", "About"]) {
+      assert.isFalse(wrapper.find(`[title="${label}"]`).exists());
+    }
   });
 
   describe("extension version", () => {

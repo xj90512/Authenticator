@@ -4,14 +4,35 @@ const path = require("node:path");
 const [target, build] = process.argv.slice(2);
 const manifestPath = path.join(target, "manifest.json");
 const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+const localChromeConfigPath = "chrome-oauth.local.json";
+const useLocalChromeConfig =
+  target === "chrome" &&
+  build === "chrome" &&
+  !process.env.GOOGLE_DRIVE_CHROME_CLIENT_ID &&
+  !process.env.AUTHENTICATOR_CHROME_PUBLIC_KEY &&
+  fs.existsSync(localChromeConfigPath);
+const localChromeConfig = useLocalChromeConfig
+  ? JSON.parse(fs.readFileSync(localChromeConfigPath, "utf8"))
+  : {};
 const nativeClient =
-  target === "chrome" ? process.env.GOOGLE_DRIVE_CHROME_CLIENT_ID : "";
+  target === "chrome"
+    ? process.env.GOOGLE_DRIVE_CHROME_CLIENT_ID || localChromeConfig.clientId
+    : "";
+const publicKey =
+  process.env.AUTHENTICATOR_CHROME_PUBLIC_KEY || localChromeConfig.publicKey;
+if (
+  useLocalChromeConfig &&
+  (typeof nativeClient !== "string" ||
+    !nativeClient ||
+    typeof publicKey !== "string" ||
+    !publicKey)
+) {
+  throw new Error(
+    "Local Chrome OAuth configuration needs a client ID and public key",
+  );
+}
 const webClient =
-  target === "firefox"
-    ? process.env.GOOGLE_DRIVE_FIREFOX_CLIENT_ID
-    : target === "edge"
-      ? process.env.GOOGLE_DRIVE_EDGE_CLIENT_ID
-      : "";
+  target === "edge" ? process.env.GOOGLE_DRIVE_EDGE_CLIENT_ID : "";
 for (const clientId of [nativeClient, webClient]) {
   if (
     clientId &&
@@ -20,12 +41,7 @@ for (const clientId of [nativeClient, webClient]) {
     throw new Error("Invalid Google OAuth client ID");
   }
 }
-if (
-  target === "chrome" &&
-  build !== "test" &&
-  process.env.AUTHENTICATOR_CHROME_PUBLIC_KEY
-) {
-  const publicKey = process.env.AUTHENTICATOR_CHROME_PUBLIC_KEY;
+if (target === "chrome" && build !== "test" && publicKey) {
   const der = Buffer.from(publicKey, "base64");
   require("node:crypto").createPublicKey({
     key: der,

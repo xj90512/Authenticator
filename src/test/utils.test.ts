@@ -18,6 +18,7 @@ import {
 } from "../models/storage";
 import { StorageLocation, UserSettings } from "../models/settings";
 import { useAccountsStore } from "../store/Accounts";
+import { useMenuStore } from "../store/Menu";
 import { OTPEntry, OTPType, OTPAlgorithm } from "../models/otp";
 import { Encryption, decryptString } from "../models/encryption";
 import {
@@ -32,6 +33,7 @@ import { argonHashEncoded, argonVerifyEncoded } from "../argon-core";
 import { getOTPAuthPerLineFromOPTAuthMigration } from "../models/migration";
 import { useAdvisorStore } from "../store/Advisor";
 import { Drive, parseDriveOAuthCallback } from "../models/backup";
+import { isFirefox } from "../browser";
 
 // getSiteName() returns [title, nameFromDomain, hostname]. autofill paths call
 // getMatchedEntries(siteName, entries, strict=true). These tests pin the strict
@@ -315,52 +317,130 @@ describe("Google Drive upload", () => {
     expect(exporter.called).to.equal(false);
   });
 
-  it("requests encrypted export and sends it as a Drive multipart file", async () => {
-    const originalSettings = UserSettings.items;
-    try {
-      const encryption = new Encryption("test-salted-hash", "test-key");
-      sandbox.stub(ManagedStorage, "get").resolves(false);
-      sandbox.stub(UserSettings, "updateItems").resolves();
-      UserSettings.items = { driveConnected: true };
-      sandbox.stub(chrome.storage.session, "get").resolves({
-        googleDriveSession: {
-          token: "mock-token",
-          expiresAt: Date.now() + 60_000,
-        },
-      });
-      const payload = {
-        account: { dataType: "EncOTPStorage", data: "v4:sample" },
-      };
-      const exporter = sandbox
-        .stub(EntryStorage, "backupGetExport")
-        .resolves(
-          payload as unknown as Awaited<
-            ReturnType<typeof EntryStorage.backupGetExport>
-          >,
+  it(
+    isFirefox
+      ? "does not upload to Google Drive on Firefox"
+      : "requests encrypted export and sends it as a Drive multipart file",
+    async () => {
+      const originalSettings = UserSettings.items;
+      const originalSessionGet = chrome.storage.session.get;
+      try {
+        const encryption = new Encryption("test-salted-hash", "test-key");
+        sandbox.stub(ManagedStorage, "get").resolves(false);
+        sandbox.stub(UserSettings, "updateItems").resolves();
+        UserSettings.items = { driveConnected: true };
+        const expiresAt = Date.now() + 60_000;
+        chrome.storage.session.get = sandbox.stub().resolves({
+          googleDriveSession: { token: "mock-token", expiresAt },
+        });
+        if (chrome.runtime.getManifest().oauth2?.client_id) {
+          sandbox.stub(chrome.identity, "getAuthToken").resolves({
+            token: "mock-token",
+          });
+        }
+        const payload = {
+          account: { dataType: "EncOTPStorage", data: "v4:sample" },
+        };
+        const exporter = sandbox
+          .stub(EntryStorage, "backupGetExport")
+          .resolves(
+            payload as unknown as Awaited<
+              ReturnType<typeof EntryStorage.backupGetExport>
+            >,
+          );
+        const network = sandbox.stub(globalThis, "fetch");
+        if (isFirefox) {
+          expect(await new Drive().upload(encryption)).to.equal(false);
+          expect(exporter.called).to.equal(false);
+          expect(network.called).to.equal(false);
+          return;
+        }
+        network
+          .withArgs(chrome.runtime.getURL("drive-oauth.json"))
+          .callsFake(
+            async () =>
+              new Response(JSON.stringify({ clientId: "mock-client" })),
+          );
+        sandbox.stub(UserSettings, "commitItems").resolves();
+        const createFolder = network.withArgs(
+          "https://www.googleapis.com/drive/v3/files?fields=id",
         );
-      const network = sandbox.stub(globalThis, "fetch");
-      network
-        .onFirstCall()
-        .resolves(new Response(JSON.stringify({ clientId: "mock-client" })));
-      network
-        .onSecondCall()
-        .resolves(new Response(JSON.stringify({ id: "mock-file" })));
+        createFolder.resolves(
+          new Response(JSON.stringify({ id: "backup-folder" })),
+        );
+        const checkFolder = network.withArgs(
+          "https://www.googleapis.com/drive/v3/files/backup-folder?fields=trashed",
+        );
+        checkFolder.resolves(new Response(JSON.stringify({ trashed: false })));
+        const uploadRequest = network.withArgs(
+          "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+        );
+        uploadRequest.resolves(
+          new Response(JSON.stringify({ id: "mock-file" })),
+        );
 
-      expect(await new Drive().upload(encryption)).to.equal(true);
-      expect(exporter.calledOnceWithExactly(encryption, true)).to.equal(true);
-      const [url, request] = network.secondCall.args;
-      expect(String(url)).to.equal(
-        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+        expect(await new Drive().upload(encryption)).to.equal(true);
+        expect(exporter.calledOnceWithExactly(encryption, true)).to.equal(true);
+        expect(uploadRequest.calledOnce).to.equal(true);
+        const [, request] = uploadRequest.firstCall.args;
+        expect(request?.method).to.equal("POST");
+        expect(new Headers(request?.headers).get("Authorization")).to.equal(
+          "Bearer mock-token",
+        );
+        const multipart = await (request?.body as Blob).text();
+        expect(multipart).to.include(JSON.stringify(payload));
+        expect(multipart).to.match(/Authenticator-\d{4}-\d{2}-\d{2}\.json/);
+        expect(multipart).to.include('"parents":["backup-folder"]');
+        expect(createFolder.firstCall.args[1]?.body).to.equal(
+          JSON.stringify({
+            name: "Authenticator Backups",
+            mimeType: "application/vnd.google-apps.folder",
+          }),
+        );
+        expect(UserSettings.items.driveFolder).to.equal("backup-folder");
+        uploadRequest.resolves(
+          new Response(JSON.stringify({ id: "next-file" })),
+        );
+        expect(await new Drive().upload(encryption)).to.equal(true);
+        expect(createFolder.calledOnce).to.equal(true);
+        expect(checkFolder.calledOnce).to.equal(true);
+      } finally {
+        UserSettings.items = originalSettings;
+        chrome.storage.session.get = originalSessionGet;
+      }
+    },
+  );
+});
+
+describe("Auto-lock settings", () => {
+  it("persists zero before asking the background to cancel its timer", async () => {
+    const originalSettings = UserSettings.items;
+    const originalSendMessage = chrome.runtime.sendMessage;
+    const sandbox = sinon.createSandbox();
+    const send = sandbox.stub().resolves(true);
+    let finishSaving!: () => void;
+    const saved = new Promise<void>((resolve) => {
+      finishSaving = resolve;
+    });
+
+    try {
+      UserSettings.items = { autolock: 30 };
+      sandbox.stub(UserSettings, "commitItems").returns(saved);
+      chrome.runtime.sendMessage = send;
+      setActivePinia(createPinia());
+      const update = useMenuStore().setAutolock(0);
+      expect(UserSettings.items.autolock).to.equal(0);
+      expect(send.called).to.equal(false);
+      finishSaving();
+      expect(await update).to.equal(true);
+      expect(send.calledOnceWithExactly({ action: "resetAutolock" })).to.equal(
+        true,
       );
-      expect(request?.method).to.equal("POST");
-      expect(
-        (request?.headers as Record<string, string>).Authorization,
-      ).to.equal("Bearer mock-token");
-      const multipart = await (request?.body as Blob).text();
-      expect(multipart).to.include(JSON.stringify(payload));
-      expect(multipart).to.match(/Authenticator-\d{4}-\d{2}-\d{2}\.json/);
     } finally {
+      finishSaving();
+      chrome.runtime.sendMessage = originalSendMessage;
       UserSettings.items = originalSettings;
+      sandbox.restore();
     }
   });
 });

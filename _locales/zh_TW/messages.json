@@ -2,6 +2,27 @@
   "drive_backup_now": {
     "message": "立即備份"
   },
+  "drive_firefox_setup_client": {
+    "message": "設定 OAuth 用戶端"
+  },
+  "drive_firefox_save_client": {
+    "message": "儲存設定"
+  },
+  "drive_firefox_back": {
+    "message": "返回"
+  },
+  "drive_firefox_client_help": {
+    "message": "請在 Google Cloud 的網頁應用程式 OAuth 用戶端中登記以下回呼網址。"
+  },
+  "drive_firefox_client_id": {
+    "message": "OAuth 用戶端 ID"
+  },
+  "drive_firefox_client_secret": {
+    "message": "OAuth 用戶端密鑰"
+  },
+  "drive_firefox_sign_in_failed": {
+    "message": "Google Drive 登入失敗。請檢查用戶端 ID、密鑰、回呼網址和 Google 測試使用者設定。"
+  },
   "drive_oauth_unconfigured": {
     "message": "此版本尚未設定 Google Drive 授權。"
   },
@@ -101,10 +122,6 @@
     "message": "失敗。",
     "description": "Update Failure."
   },
-  "about": {
-    "message": "關於",
-    "description": "About."
-  },
   "settings": {
     "message": "設定",
     "description": "Settings."
@@ -162,14 +179,6 @@
   "copied": {
     "message": "複製成功！",
     "description": "Copied."
-  },
-  "feedback": {
-    "message": "意見回饋",
-    "description": "Feedback."
-  },
-  "source": {
-    "message": "原始碼",
-    "description": "Source Code."
   },
   "passphrase_info": {
     "message": "輸入密碼以解密帳號資料。",

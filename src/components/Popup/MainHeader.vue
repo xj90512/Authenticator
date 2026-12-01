@@ -98,11 +98,8 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 import { mapState as mapPiniaState } from "pinia";
-import {
-  getCurrentTab,
-  grantQrCapture,
-  okToInjectContentScript,
-} from "../../utils";
+import { getCurrentTab, okToInjectContentScript } from "../../utils";
+import { startQrCapture } from "../../qr-capture";
 import { useStyleStore } from "../../store/Style";
 import { useCurrentViewStore } from "../../store/CurrentView";
 import { useBackupStore } from "../../store/Backup";
@@ -173,15 +170,16 @@ export default defineComponent({
       useStyleStore().toggleEdit();
       useAccountsStore().stopFilter();
     },
-    lock() {
-      // The background "lock" handler is fire-and-forget (no sendResponse), so
-      // the callback fires once the port closes with lastError set. Read it so
-      // it isn't logged as an unchecked error, then close the popup.
-      chrome.runtime.sendMessage({ action: "lock" }, () => {
-        void chrome.runtime.lastError;
-        window.close();
-      });
-      return;
+    async lock() {
+      try {
+        if ((await chrome.runtime.sendMessage({ action: "lock" })) === true) {
+          window.close();
+          return;
+        }
+      } catch {
+        // Keep the popup open so the lock can be retried.
+      }
+      useNotificationStore().alert(this.i18n.updateFailure);
     },
     async beginCapture() {
       if (
@@ -199,36 +197,23 @@ export default defineComponent({
       }
 
       const tab = await getCurrentTab();
-      // Insert content script
-      if (okToInjectContentScript(tab)) {
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          files: ["/js/content.js"],
-        });
-        await chrome.scripting.insertCSS({
-          target: { tabId: tab.id },
-          files: ["/css/content.css"],
-        });
-
-        if (tab.url?.startsWith("file:")) {
-          if (
-            await useNotificationStore().confirm(
-              this.i18n.capture_local_file_failed,
-            )
-          ) {
-            window.open("import.html?QrImport", "_blank");
-            return;
-          }
+      if (!tab || !okToInjectContentScript(tab)) {
+        return;
+      }
+      if (tab.url.startsWith("file:")) {
+        if (
+          await useNotificationStore().confirm(
+            this.i18n.capture_local_file_failed,
+          )
+        ) {
+          window.open("import.html?QrImport", "_blank");
+          return;
         }
-
-        await grantQrCapture(tab.id);
-        chrome.tabs.sendMessage(tab.id, { action: "capture" }, (result) => {
-          if (result !== "beginCapture") {
-            useNotificationStore().alert(this.i18n.capture_failed);
-          } else {
-            window.close();
-          }
-        });
+      }
+      if (await startQrCapture(tab.id)) {
+        window.close();
+      } else {
+        useNotificationStore().alert(this.i18n.capture_failed);
       }
     },
   },

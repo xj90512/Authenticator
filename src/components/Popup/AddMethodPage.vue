@@ -151,11 +151,8 @@
 </template>
 <script lang="ts">
 import { defineComponent } from "vue";
-import {
-  getCurrentTab,
-  grantQrCapture,
-  okToInjectContentScript,
-} from "../../utils";
+import { getCurrentTab, okToInjectContentScript } from "../../utils";
+import { startQrCapture } from "../../qr-capture";
 import { useStyleStore } from "../../store/Style";
 import { useCurrentViewStore } from "../../store/CurrentView";
 import { useNotificationStore } from "../../store/Notification";
@@ -179,26 +176,14 @@ export default defineComponent({
         return;
       }
 
-      // Insert content script
       const tab = await getCurrentTab();
-      if (okToInjectContentScript(tab)) {
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          files: ["/js/content.js"],
-        });
-        await chrome.scripting.insertCSS({
-          target: { tabId: tab.id },
-          files: ["/css/content.css"],
-        });
-
-        await grantQrCapture(tab.id);
-        chrome.tabs.sendMessage(tab.id, { action: "capture" }, (result) => {
-          if (result !== "beginCapture") {
-            useNotificationStore().alert(this.i18n.capture_failed);
-          } else {
-            window.close();
-          }
-        });
+      if (!tab || !okToInjectContentScript(tab)) {
+        return;
+      }
+      if (await startQrCapture(tab.id)) {
+        window.close();
+      } else {
+        useNotificationStore().alert(this.i18n.capture_failed);
       }
     },
   },

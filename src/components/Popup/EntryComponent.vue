@@ -126,14 +126,14 @@ import { defineComponent } from "vue";
 import { mapState as mapPiniaState } from "pinia";
 import * as QRGen from "qrcode-generator";
 import { OTPEntry, OTPType, CodeState, OTPAlgorithm } from "../../models/otp";
+import { autofillTab } from "../../autofill";
 import { EntryStorage } from "../../models/storage";
 import {
-  getCurrentTab,
-  getSiteName,
+  getPopupTargetTab,
+  getSiteNameFromTab,
   getMatchedEntries,
   normalizeHost,
   stripBoundHost,
-  okToInjectContentScript,
 } from "../../utils";
 import { useStyleStore } from "../../store/Style";
 import { useCurrentViewStore } from "../../store/CurrentView";
@@ -375,47 +375,42 @@ export default defineComponent({
         return;
       }
 
+      const code = entry.code;
       chrome.permissions.request(
         { permissions: ["clipboardWrite"] },
-        async (granted) => {
-          if (granted) {
-            const codeClipboard = document.getElementById(
-              "codeClipboard",
-            ) as HTMLInputElement;
-            if (!codeClipboard) {
-              return;
-            }
+        (granted) => {
+          const codeClipboard = document.getElementById("codeClipboard");
+          if (!granted || !(codeClipboard instanceof HTMLInputElement)) {
+            return;
+          }
 
-            if (useMenuStore().useAutofill) {
-              await insertContentScript();
-              const tab = await getCurrentTab();
-              if (tab && tab.id) {
-                // Only inject a live code when the page's real host matches the
-                // entry's bound host; otherwise fall through to clipboard copy
-                // so a hostile page can't harvest a code it doesn't own.
-                const siteName = await getSiteName();
-                const matched = getMatchedEntries(siteName, [entry], true);
-                if (matched && matched.length === 1) {
-                  chrome.tabs.sendMessage(tab.id, {
-                    action: "pastecode",
-                    code: entry.code,
-                  });
-                }
-              }
-            }
-
-            const lastActiveElement = document.activeElement as HTMLElement;
-            codeClipboard.value = entry.code;
-            codeClipboard.focus();
-            codeClipboard.select();
-            document.execCommand("Copy");
+          const lastActiveElement = document.activeElement;
+          codeClipboard.value = code;
+          codeClipboard.focus();
+          codeClipboard.select();
+          const copied = document.execCommand("Copy");
+          if (lastActiveElement instanceof HTMLElement) {
             lastActiveElement.focus();
+          }
+          if (copied) {
             useNotificationStore().ephermalMessage(this.i18n.copied);
           }
         },
       );
 
-      return;
+      if (useMenuStore().useAutofill) {
+        const tab = await getPopupTargetTab();
+        if (tab?.url) {
+          const matched = getMatchedEntries(
+            getSiteNameFromTab(tab),
+            [entry],
+            true,
+          );
+          if (matched && matched.length === 1) {
+            await autofillTab(tab, code);
+          }
+        }
+      }
     },
   },
   components: {
@@ -478,19 +473,5 @@ function getQrUrl(entry: OTPEntry) {
   qr.addData(otpauth);
   qr.make();
   return qr.createDataURL(5);
-}
-
-async function insertContentScript() {
-  let tab = await getCurrentTab();
-  if (okToInjectContentScript(tab)) {
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ["/js/content.js"],
-    });
-    await chrome.scripting.insertCSS({
-      target: { tabId: tab.id },
-      files: ["/css/content.css"],
-    });
-  }
 }
 </script>

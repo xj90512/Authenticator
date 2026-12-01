@@ -2,11 +2,7 @@
   <div class="cloud-page">
     <div class="cloud-head">
       <div class="cloud-brand">
-        <svg viewBox="0 0 24 24" fill="#fff">
-          <path
-            d="M6 2l6 4-6 4-6-4zM18 2l6 4-6 4-6-4zM0 14l6-4 6 4-6 4zM12 18l6-4 6 4-6 4-6-4z"
-          ></path>
-        </svg>
+        <IconGoogleDrive />
       </div>
       <div class="cloud-title">Google Drive</div>
     </div>
@@ -57,11 +53,7 @@
           {{ i18n.drive_oauth_unconfigured }}
         </div>
         <div class="cloud-brand-lg">
-          <svg viewBox="0 0 24 24" fill="#fff">
-            <path
-              d="M6 2l6 4-6 4-6-4zM18 2l6 4-6 4-6-4zM0 14l6-4 6 4-6 4zM12 18l6-4 6 4-6 4-6-4z"
-            ></path>
-          </svg>
+          <IconGoogleDrive />
         </div>
         <div v-show="connecting" class="cloud-connecting">
           <span class="cloud-spinner"></span>{{ i18n.loading }}
@@ -79,6 +71,7 @@
 </template>
 <script lang="ts">
 import { defineComponent } from "vue";
+import IconGoogleDrive from "../../../svg/google-drive.svg";
 import {
   disconnectDrive,
   Drive,
@@ -86,13 +79,19 @@ import {
   DRIVE_ORIGIN,
   DRIVE_REVOKE_ORIGIN,
 } from "../../models/backup";
+import { isFirefox } from "../../browser";
 import { Encryption } from "../../models/encryption";
 import { useBackupStore } from "../../store/Backup";
 import { useNotificationStore } from "../../store/Notification";
 import { useAccountsStore } from "../../store/Accounts";
 
 export default defineComponent({
-  data: () => ({ connecting: false, configured: false, uploading: false }),
+  components: { IconGoogleDrive },
+  data: () => ({
+    connecting: false,
+    configured: false,
+    uploading: false,
+  }),
   computed: {
     backupToken: () => useBackupStore().driveConnected,
   },
@@ -144,7 +143,11 @@ export default defineComponent({
       this.connecting = false;
       await useBackupStore().init();
       if (!message.connected) {
-        useNotificationStore().alert(this.i18n.updateFailure);
+        useNotificationStore().alert(
+          isFirefox
+            ? this.i18n.drive_firefox_sign_in_failed
+            : this.i18n.updateFailure,
+        );
       }
     },
   },

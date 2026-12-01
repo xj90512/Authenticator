@@ -28,7 +28,10 @@ function report(manifestPath, field, value) {
 
 function findForbidden(value, manifestPath, field) {
   if (typeof value === "string") {
-    for (const domain of forbidden) {
+    const domains = manifestPath.includes("manifest-firefox")
+      ? [...forbidden, "googleapis.com"]
+      : forbidden;
+    for (const domain of domains) {
       if (value.includes(domain)) {
         report(manifestPath, field, domain);
       }

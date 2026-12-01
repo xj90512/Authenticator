@@ -5,11 +5,10 @@ version builds on [Hank076/Authenticator](https://github.com/Hank076/Authenticat
 and retains its host-bound autofill, search, redesigned import, background QR
 decoding, and AES-GCM storage with legacy backup support.
 
-Google Drive is the only cloud backup provider. A master password is required
-for cloud backup, and uploaded files are always encrypted. Local import and
-export are available without a Google account. To restore, download the
-`Authenticator-YYYY-MM-DD.json` backup from Drive and import it using the backup
-password.
+Desktop Chrome and Firefox can save an encrypted backup to iCloud Drive using
+the browser's file picker. Chrome and Edge also support Google Drive. A master
+password is required for both backup methods. Local import and export are
+available without a cloud account.
 
 ## Build Setup
 
@@ -29,6 +28,9 @@ Notes:
 - `pnpm install` downloads Chrome for Testing for the test suite: `pnpm-workspace.yaml` allows puppeteer's install script via `allowBuilds`. Set `PUPPETEER_SKIP_DOWNLOAD=true` to skip the download when you only build.
 - **Windows**: builds run through `bash scripts/build.sh`, so use a full [Git Bash](https://git-scm.com/download/win) (with complete coreutils). Running `pnpm run test` from plain PowerShell fails with `'bash' is not recognized`.
 
+Run `bash scripts/build.sh firefox-release` to build only the Firefox
+distribution package in `firefox/`, without development tools or source maps.
+
 ## Local installation and Google Drive setup
 
 - Chrome: use **Load unpacked** at `chrome://extensions` and select `chrome/`.
@@ -45,21 +47,21 @@ Google Cloud project. This build uses the limited `drive.file` scope.
   public client ID. Keep the folder path stable, or set
   `AUTHENTICATOR_CHROME_PUBLIC_KEY` to a stable base64 SPKI public key when
   building, and register the resulting ID.
-- **Firefox:** create a Web application OAuth client. In the extension's
-  debugging console, evaluate `chrome.identity.getRedirectURL()`. Take the
-  first hostname label and register the exact
-  `http://127.0.0.1/mozoauth2/<label>` redirect.
-  Set `GOOGLE_DRIVE_FIREFOX_CLIENT_ID` to the public client ID before building.
-  Firefox uses the loopback redirect supported by
-  [Mozilla's identity API](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/identity)
-  and short-lived tokens. Silent renewal depends on the Google login session;
-  if it expires, disconnect and sign in again.
+  Local Chrome builds can also read an ignored `chrome-oauth.local.json`
+  containing `clientId` and `publicKey`. Production and test builds skip
+  that file.
 - **Edge:** set `GOOGLE_DRIVE_EDGE_CLIENT_ID` to a Web application client
   configured for the exact URL returned by `chrome.identity.getRedirectURL()`.
 
-Only public OAuth client IDs are packaged. Google login must be verified with
-the configured app and a test user on each browser. A normal build without
-configuration still supports OTP, local import and export.
+A normal build without configuration still supports OTP, local import and export.
+
+## Back up with iCloud Drive
+
+On a computer with iCloud Drive set up, unlock the vault and open **Backup →
+iCloud Drive → Download encrypted backup**. Grant the browser's downloads
+permission when prompted, then choose the iCloud Drive folder in the Save dialog.
+On another device, open **Import backup**, select the synced file and enter the
+backup password. Save a new backup after you change your accounts.
 
 ## Development (Chrome)
 

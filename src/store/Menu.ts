@@ -39,7 +39,6 @@ export const useMenuStore = defineStore("menu", () => {
   const enforcePassword = ref(false);
   const enforceAutolock = ref(false);
   const storageArea = ref<"sync" | "local" | undefined>(undefined);
-  const feedbackURL = ref<string | undefined>(undefined);
   const passwordPolicy = ref<string | undefined>(undefined);
   const passwordPolicyHint = ref<string | undefined>(undefined);
 
@@ -55,7 +54,7 @@ export const useMenuStore = defineStore("menu", () => {
     enableContextMenu.value = UserSettings.items.enableContextMenu === true;
     theme.value = normalizeTheme(UserSettings.items.theme);
     onboardingComplete.value = UserSettings.items.onboardingComplete === true;
-    autolock.value = Number(UserSettings.items.autolock) || 30;
+    autolock.value = Number(UserSettings.items.autolock ?? 30);
     backupDisabled.value = await ManagedStorage.get("disableBackup", false);
     exportDisabled.value = await ManagedStorage.get("disableExport", false);
     enforcePassword.value = await ManagedStorage.get("enforcePassword", false);
@@ -63,7 +62,6 @@ export const useMenuStore = defineStore("menu", () => {
     storageArea.value = await ManagedStorage.get<"sync" | "local">(
       "storageArea",
     );
-    feedbackURL.value = await ManagedStorage.get<string>("feedbackURL");
     passwordPolicy.value = await ManagedStorage.get<string>("passwordPolicy");
     passwordPolicyHint.value =
       await ManagedStorage.get<string>("passwordPolicyHint");
@@ -110,10 +108,16 @@ export const useMenuStore = defineStore("menu", () => {
     UserSettings.commitItems();
   }
 
-  function setAutolock(value: number) {
+  async function setAutolock(value: number) {
+    if (!Number.isFinite(value) || value < 0) {
+      return false;
+    }
     autolock.value = value;
     UserSettings.items.autolock = value;
-    UserSettings.commitItems();
+    await UserSettings.commitItems();
+    return (
+      (await chrome.runtime.sendMessage({ action: "resetAutolock" })) === true
+    );
   }
 
   return {
@@ -130,7 +134,6 @@ export const useMenuStore = defineStore("menu", () => {
     enforcePassword,
     enforceAutolock,
     storageArea,
-    feedbackURL,
     passwordPolicy,
     passwordPolicyHint,
     init,

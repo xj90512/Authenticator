@@ -8,11 +8,17 @@ import {
   okToInjectContentScript,
 } from "./utils";
 import { CodeState } from "./models/otp";
+import { autofillTab } from "./autofill";
 
 import { getOTPAuthPerLineFromOPTAuthMigration } from "./models/migration";
 import { isFirefox } from "./browser";
 import { UserSettings } from "./models/settings";
 import { decodeQrFromImageData, computeQrCropRegion } from "./qr-decoder";
+import {
+  claimQrCapture,
+  lockVaultAndStopQrCapture,
+  startQrCapture,
+} from "./qr-capture";
 // Put back data a clearLogs rewrite left half done when the worker stopped.
 void BrowserStorage.restoreInterruptedClearLogs().catch((error) =>
   console.error(
@@ -56,6 +62,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
+  if (["cachePassphrase", "lock", "resetAutolock"].includes(message.action)) {
+    void navigator.locks
+      .request("authenticator-autolock", async () => {
+        if (message.action === "lock") {
+          await lockVaultAndStopQrCapture();
+          await chrome.alarms.clear("autolock");
+        } else {
+          if (message.action === "cachePassphrase") {
+            await chrome.storage.session.set({
+              cachedPassphrase: message.value,
+              cachedKeyId: message.keyId,
+            });
+          }
+          await setAutolock();
+        }
+      })
+      .then(
+        () => sendResponse(true),
+        () => sendResponse(false),
+      );
+    return true;
+  }
+
   // None of these handlers send a response, so do the async work fire-and-forget
   // and DON'T return true. Returning true kept the message channel open waiting
   // for a sendResponse that never came, so the sender's sendMessage promise
@@ -70,34 +99,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       // arriving, leaving such a ref undefined -- so the capture reply was
       // never sent back and the scan silently did nothing. sender.tab is the
       // content script that asked, so it is always the right (and live) tab.
-      if (!sender.tab || sender.tab.id === undefined) {
+      if (
+        !sender.tab ||
+        sender.tab.id === undefined ||
+        sender.frameId !== 0 ||
+        typeof message.captureId !== "string"
+      ) {
         return;
       }
-      if (!(await claimCaptureGrant(sender.tab.id))) {
+      if (!(await claimQrCapture(sender.tab.id, message.captureId))) {
         return;
       }
       // Decode the QR here in the background rather than round-tripping the PNG
-      // dataURL back to the content script: captureVisibleTab already hands us
-      // the image, and keeping the @zxing decoder out of the injected content
-      // script keeps content.js small (it is injected for autofill too, which
-      // never scans a QR).
+      // data URL back to the content script, so the QR decoder stays out of the
+      // injected bundle.
       await decodeCapture(
         sender.tab,
         message.info,
         hostnameFromTab(sender.tab),
       );
-    } else if (message.action === "cachePassphrase") {
-      chrome.storage.session.set({
-        cachedPassphrase: message.value,
-        cachedKeyId: message.keyId,
-      });
-      chrome.alarms.clear("autolock");
-      setAutolock();
-    } else if (message.action === "lock") {
-      chrome.storage.session.set({ cachedPassphrase: null, cachedKeyId: null });
-    } else if (message.action === "resetAutolock") {
-      chrome.alarms.clear("autolock");
-      setAutolock();
     } else if (message.action === "updateContextMenu") {
       refreshContextMenu();
     }
@@ -105,46 +125,19 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return false;
 });
 
-chrome.alarms.onAlarm.addListener(() => {
-  void (async () => {
-    await chrome.storage.session.set({
-      cachedPassphrase: null,
-      cachedKeyId: null,
-    });
-    // captureTabId is persisted in session storage (like the cached passphrase)
-    // so it survives MV3 service-worker recycling. The old module-level tab ref
-    // was undefined in a fresh worker, so a QR capture overlay left open stayed
-    // stuck on the page after autolock. Dismiss it if a tab is still recorded.
-    const { captureTabId } = await chrome.storage.session.get("captureTabId");
-    if (typeof captureTabId === "number") {
-      chrome.tabs
-        .sendMessage(captureTabId, { action: "stopCapture" })
-        .catch(() => undefined);
-      await chrome.storage.session.remove("captureTabId");
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name !== "autolock") {
+    return;
+  }
+  void navigator.locks.request("authenticator-autolock", async () => {
+    // An earlier alarm may have fired while a new one was being scheduled.
+    if (await chrome.alarms.get("autolock")) {
+      return;
     }
+    await lockVaultAndStopQrCapture();
     chrome.runtime.sendMessage({ action: "stopImport" }).catch(() => undefined);
-  })();
-});
-
-// A QR scan the user starts (popup or scan-qr command) records its tab in
-// captureTabId. Each grant allows exactly one getCapture from that tab, so a
-// page can't replay the overlay to import again. Claims run one at a time:
-// two getCapture messages arriving together must not both read the grant
-// before either removes it.
-let captureGrantQueue: Promise<unknown> = Promise.resolve();
-
-function claimCaptureGrant(tabId: number): Promise<boolean> {
-  const claim = captureGrantQueue.then(async () => {
-    const { captureTabId } = await chrome.storage.session.get("captureTabId");
-    if (captureTabId !== tabId) {
-      return false;
-    }
-    await chrome.storage.session.remove("captureTabId");
-    return true;
   });
-  captureGrantQueue = claim.catch(() => undefined);
-  return claim;
-}
+});
 
 // The host of the tab a QR scan was initiated from, used to pre-bind a newly
 // imported entry to the site the user scanned it on.
@@ -157,14 +150,6 @@ function hostnameFromTab(tab?: chrome.tabs.Tab): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-async function getCapture(tab: chrome.tabs.Tab) {
-  const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
-    format: "png",
-  });
-
-  return dataUrl;
 }
 
 // Turn a base64 data: URL (as captureVisibleTab returns) into a Blob without a
@@ -210,9 +195,27 @@ async function decodeCapture(
     chrome.tabs
       .sendMessage(tabId, { action: "errorqr" })
       .catch(() => undefined);
+  const isScanTabCurrent = async () => {
+    const currentTab = await chrome.tabs.get(tabId);
+    return (
+      currentTab.active &&
+      currentTab.windowId === tab.windowId &&
+      (!tab.url || !currentTab.url || currentTab.url === tab.url)
+    );
+  };
 
   try {
-    const dataUrl = await getCapture(tab);
+    // The browser captures the window's active tab. The user may have changed
+    // tabs while the overlay was waiting for its final repaint.
+    if (!(await isScanTabCurrent())) {
+      return;
+    }
+    const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, {
+      format: "png",
+    });
+    if (!(await isScanTabCurrent())) {
+      return;
+    }
     // Decode the base64 PNG dataURL to a Blob by hand rather than fetch(dataUrl):
     // the extension CSP is `default-src 'none'` with a narrow connect-src, so
     // fetching a data: URL from the service worker throws "Failed to fetch".
@@ -446,42 +449,27 @@ async function getTotp(
   }
 }
 
-chrome.commands.onCommand.addListener(async (command: string) => {
-  const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
-
-  let tab: chrome.tabs.Tab | undefined;
-
+chrome.commands.onCommand.addListener(async (command, commandTab) => {
   switch (command) {
-    case "scan-qr":
-      if (cachedPassphrase === null || cachedPassphrase === undefined) {
-        return;
-      }
-
-      tab = await getCurrentTab();
-      if (okToInjectContentScript(tab)) {
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          files: ["/js/content.js"],
-        });
-        await chrome.scripting.insertCSS({
-          target: { tabId: tab.id },
-          files: ["/css/content.css"],
-        });
-
-        await chrome.storage.session.set({ captureTabId: tab.id });
-        chrome.tabs.sendMessage(tab.id, { action: "capture" });
+    case "scan-qr": {
+      const tab = commandTab ?? (await getCurrentTab());
+      if (tab && okToInjectContentScript(tab)) {
+        await startQrCapture(tab.id);
       }
       break;
+    }
 
     case "autofill": {
       await UserSettings.updateItems();
       if (UserSettings.items.autofill !== true) {
         break;
       }
-      tab = await getCurrentTab();
-      if (!okToInjectContentScript(tab)) {
+      const tab = commandTab ?? (await getCurrentTab());
+      if (!tab || !okToInjectContentScript(tab)) {
         break;
       }
+      const { cachedPassphrase, cachedKeyId } =
+        await chrome.storage.session.get(["cachedPassphrase", "cachedKeyId"]);
       const encryption = new Encryption(
         cachedPassphrase as string,
         cachedKeyId as string,
@@ -513,18 +501,7 @@ chrome.commands.onCommand.addListener(async (command: string) => {
       ) {
         break;
       }
-      await chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        files: ["/js/content.js"],
-      });
-      await chrome.scripting.insertCSS({
-        target: { tabId: tab.id },
-        files: ["/css/content.css"],
-      });
-      chrome.tabs.sendMessage(tab.id, {
-        action: "pastecode",
-        code: entry.code,
-      });
+      await autofillTab(tab, entry.code);
       break;
     }
 
@@ -537,24 +514,19 @@ chrome.commands.onCommand.addListener(async (command: string) => {
 });
 
 async function setAutolock() {
-  const enforcedAutolock = Number(
-    await ManagedStorage.get("enforceAutolock", false),
-  );
-
-  if (enforcedAutolock && enforcedAutolock > 0) {
-    chrome.alarms.create("autolock", { delayInMinutes: enforcedAutolock });
+  await chrome.alarms.clear("autolock");
+  const { cachedPassphrase } =
+    await chrome.storage.session.get("cachedPassphrase");
+  if (!cachedPassphrase) {
     return;
   }
 
-  // Set default autolock value
-  if (UserSettings.items.autolock === undefined) {
-    UserSettings.items.autolock = 30;
-  }
-
-  if (Number(UserSettings.items.autolock) > 0) {
-    chrome.alarms.create("autolock", {
-      delayInMinutes: Number(UserSettings.items.autolock),
-    });
+  await UserSettings.updateItems();
+  const enforced = Number(await ManagedStorage.get("enforceAutolock", false));
+  const minutes =
+    enforced > 0 ? enforced : Number(UserSettings.items.autolock ?? 30);
+  if (Number.isFinite(minutes) && minutes > 0) {
+    await chrome.alarms.create("autolock", { delayInMinutes: minutes });
   }
 }
 
@@ -564,18 +536,20 @@ function openPopupFromContextMenu(
   _info: chrome.contextMenus.OnClickData,
   tab?: chrome.tabs.Tab,
 ) {
-  let popupUrl = "view/popup.html?popup=true";
-  if (tab && tab.url && tab.title) {
-    popupUrl +=
-      "&url=" +
-      encodeURIComponent(tab.url) +
-      "&title=" +
-      encodeURIComponent(tab.title);
+  const params = new URLSearchParams({ popup: "true" });
+  if (tab?.url) {
+    params.set("url", tab.url);
+  }
+  if (tab?.title) {
+    params.set("title", tab.title);
+  }
+  if (tab?.id !== undefined) {
+    params.set("tabId", String(tab.id));
   }
   const windowType = isFirefox ? "detached_panel" : "panel";
   void chrome.windows
     .create({
-      url: chrome.runtime.getURL(popupUrl),
+      url: chrome.runtime.getURL(`view/popup.html?${params}`),
       type: windowType as chrome.windows.CreateType,
       height: 400,
       width: 320,

@@ -1334,6 +1334,8 @@ svg {
     align-items: center;
     justify-content: center;
 
+    background: var(--row);
+
     svg {
       width: 17px;
       height: 17px;
@@ -1571,7 +1573,7 @@ svg {
     height: 30px;
     border-radius: 9px;
     flex: none;
-    background: oklch(0.6 0.16 245);
+    background: var(--row);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1764,7 +1766,7 @@ svg {
     height: 64px;
     border-radius: 18px;
     flex: none;
-    background: oklch(0.6 0.16 245);
+    background: var(--row);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1772,6 +1774,33 @@ svg {
     svg {
       width: 32px;
       height: 32px;
+    }
+  }
+
+  .drive-oauth-fields {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    font-size: 12px;
+    text-align: left;
+
+    code {
+      overflow-wrap: anywhere;
+    }
+
+    label {
+      display: grid;
+      gap: 4px;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 7px 9px;
+      color: var(--text);
+      background: var(--row);
+      border: 1px solid var(--border);
+      border-radius: 8px;
     }
   }
 

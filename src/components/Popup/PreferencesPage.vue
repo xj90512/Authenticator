@@ -84,7 +84,7 @@
         class="settings-num"
         type="number"
         min="0"
-        v-model="autolock"
+        v-model.lazy.number="autolock"
         :disabled="Boolean(enforceAutolock)"
       />
     </div>
@@ -164,8 +164,12 @@ export default defineComponent({
         }
       },
       set(autolock: number) {
-        useMenuStore().setAutolock(autolock);
-        chrome.runtime.sendMessage({ action: "resetAutolock" });
+        void useMenuStore()
+          .setAutolock(autolock)
+          .then((saved) => {
+            if (!saved) useNotificationStore().alert(this.i18n.updateFailure);
+          })
+          .catch(() => useNotificationStore().alert(this.i18n.updateFailure));
       },
     },
     storageArea() {

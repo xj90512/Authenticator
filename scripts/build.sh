@@ -4,14 +4,18 @@
 # Syntax:
 #   build.sh <platform>
 # Platforms:
-#   'chrome', 'firefox', 'edge', 'test', or 'prod'
+#   'chrome', 'firefox', 'edge', 'firefox-release', 'test', or 'prod'
 
 PLATFORM=$1
+RELEASE_BUILD=false
+if [[ $PLATFORM == "prod" || $PLATFORM == "firefox-release" ]]; then
+    RELEASE_BUILD=true
+fi
 STYLEFILES="./src/* ./src/**/* ./src/**/**/* ./src/**/**/**/* ./sass/*.scss"
 set -e
 
-if [[ $PLATFORM != "chrome" ]] && [[ $PLATFORM != "firefox" ]] && [[ $PLATFORM != "edge" ]] && [[ $PLATFORM != "prod" ]] && [[ $PLATFORM != "test" ]]; then
-    echo "Invalid platform type. Supported platforms are 'chrome', 'firefox', 'test', and 'prod'"
+if [[ $PLATFORM != "chrome" ]] && [[ $PLATFORM != "firefox" ]] && [[ $PLATFORM != "edge" ]] && [[ $PLATFORM != "prod" ]] && [[ $PLATFORM != "test" ]] && [[ $PLATFORM != "firefox-release" ]]; then
+    echo "Invalid platform type. Supported platforms are 'chrome', 'firefox', 'firefox-release', 'edge', 'test', and 'prod'"
     exit 1
 fi
 
@@ -20,6 +24,7 @@ rm -rf build js css
 case "$PLATFORM" in
     prod) rm -rf release chrome firefox edge ;;
     test) rm -rf test chrome firefox ;;
+    firefox-release) rm -rf firefox ;;
     *) rm -rf "$PLATFORM" ;;
 esac
 echo "Checking style..."
@@ -32,7 +37,9 @@ fi
 ./node_modules/.bin/eslint .
 
 echo "Compiling..."
-if [[ $PLATFORM = "prod" ]]; then
+if [[ $PLATFORM == "firefox-release" ]]; then
+    AUTHENTICATOR_FIREFOX_RELEASE=1 ./node_modules/webpack-cli/bin/cli.js --config webpack.prod.js
+elif [[ $PLATFORM == "prod" ]]; then
     ./node_modules/webpack-cli/bin/cli.js --config webpack.prod.js
 elif [[ $PLATFORM = "test" ]]; then
     ./node_modules/webpack-cli/bin/cli.js --config webpack.dev.js
@@ -40,7 +47,7 @@ elif [[ $PLATFORM = "test" ]]; then
 else
     ./node_modules/webpack-cli/bin/cli.js
 fi
-if [[ $PLATFORM = "prod" ]]; then
+if $RELEASE_BUILD; then
     ./node_modules/sass/sass.js --no-source-map sass:css
 else
     ./node_modules/sass/sass.js sass:css
@@ -72,7 +79,7 @@ postCompile () {
     node scripts/configure-drive.js "$1" "$PLATFORM"
 
     # Release builds ship without the in-browser test runner and QR debug page.
-    if [[ $PLATFORM = "prod" ]]; then
+    if $RELEASE_BUILD; then
         rm -f $1/view/test.html $1/view/qrdebug.html $1/js/qrdebug.js \
             $1/css/mocha.css
     fi
@@ -93,8 +100,10 @@ elif [[ $PLATFORM = "test" ]]; then
     postCompile "firefox"
     mkdir test
     mv chrome firefox test
+elif [[ $PLATFORM == "firefox-release" ]]; then
+    postCompile firefox
 else
-    postCompile $PLATFORM
+    postCompile "$PLATFORM"
 fi
 
 echo -e "\033[0;32mDone!\033[0m"

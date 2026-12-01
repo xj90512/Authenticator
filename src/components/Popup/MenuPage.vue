@@ -45,31 +45,6 @@
           <span><IconWrench /></span>{{ i18n.resize_popup_page }}
         </p>
       </div>
-      <div class="menuList">
-        <p
-          v-bind:title="i18n.feedback"
-          v-on:click="
-            openLink('https://github.com/Hank076/Authenticator/issues')
-          "
-        >
-          <span><IconComments /></span>{{ i18n.feedback }}
-        </p>
-        <p
-          v-bind:title="i18n.source"
-          v-on:click="openLink('https://github.com/Hank076/Authenticator')"
-        >
-          <span><IconCode /></span>{{ i18n.source }}
-        </p>
-        <a
-          href="https://github.com/Hank076/Authenticator/blob/dev/LICENSE"
-          target="_blank"
-          style="text-decoration: none"
-        >
-          <p v-bind:title="i18n.about">
-            <span><IconInfo /></span>{{ i18n.about }}
-          </p>
-        </a>
-      </div>
       <div id="version">Version {{ version }}</div>
     </div>
   </div>
@@ -79,16 +54,13 @@ import { defineComponent } from "vue";
 import { syncTimeWithGoogle } from "../../syncTime";
 
 import IconArrowLeft from "../../../svg/arrow-left.svg";
-import IconInfo from "../../../svg/info.svg";
 import IconExchange from "../../../svg/exchange.svg";
 import IconLock from "../../../svg/lock.svg";
 import IconSync from "../../../svg/sync.svg";
 import IconWrench from "../../../svg/wrench.svg";
 import IconAdvisor from "../../../svg/lightbulb.svg";
-import IconComments from "../../../svg/comments.svg";
-import IconCode from "../../../svg/code.svg";
 import IconClipboardCheck from "../../../svg/clipboard-check.svg";
-import { isFirefox, isSafari } from "../../browser";
+import { isSafari } from "../../browser";
 import { UserSettings } from "../../models/settings";
 import { useStyleStore } from "../../store/Style";
 import { useCurrentViewStore } from "../../store/CurrentView";
@@ -99,14 +71,11 @@ import { useAccountsStore } from "../../store/Accounts";
 export default defineComponent({
   components: {
     IconArrowLeft,
-    IconInfo,
     IconExchange,
     IconLock,
     IconSync,
     IconWrench,
     IconAdvisor,
-    IconComments,
-    IconCode,
     IconClipboardCheck,
   },
   computed: {
@@ -120,10 +89,6 @@ export default defineComponent({
   methods: {
     hideMenu() {
       useStyleStore().hideMenu();
-    },
-    openLink(url: string) {
-      window.open(url, "_blank");
-      return;
     },
     showInfo(tab: string) {
       if (useAccountsStore().currentlyEncrypted) {

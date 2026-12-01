@@ -2,6 +2,27 @@
   "drive_backup_now": {
     "message": "Back up now"
   },
+  "drive_firefox_setup_client": {
+    "message": "Set up OAuth client"
+  },
+  "drive_firefox_save_client": {
+    "message": "Save settings"
+  },
+  "drive_firefox_back": {
+    "message": "Back"
+  },
+  "drive_firefox_client_help": {
+    "message": "Register this callback in your Google Web application OAuth client."
+  },
+  "drive_firefox_client_id": {
+    "message": "OAuth client ID"
+  },
+  "drive_firefox_client_secret": {
+    "message": "OAuth client secret"
+  },
+  "drive_firefox_sign_in_failed": {
+    "message": "Google Drive sign-in failed. Check the client ID, secret, callback URL and Google test user settings."
+  },
   "drive_oauth_unconfigured": {
     "message": "Google Drive sign-in is not configured for this build."
   },
@@ -93,10 +114,6 @@
     "message": "失敗しました。",
     "description": "Update Failure."
   },
-  "about": {
-    "message": "このアプリについて",
-    "description": "About."
-  },
   "settings": {
     "message": "設定",
     "description": "Settings."
@@ -154,14 +171,6 @@
   "copied": {
     "message": "コピーしました。",
     "description": "Copied."
-  },
-  "feedback": {
-    "message": "フィードバック",
-    "description": "Feedback."
-  },
-  "source": {
-    "message": "ソースコード",
-    "description": "Source Code."
   },
   "passphrase_info": {
     "message": "アカウントデータを復号するためのパスワードを入力してください。",

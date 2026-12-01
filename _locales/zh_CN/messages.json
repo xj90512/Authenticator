@@ -2,6 +2,27 @@
   "drive_backup_now": {
     "message": "立即备份"
   },
+  "drive_firefox_setup_client": {
+    "message": "配置 OAuth 客户端"
+  },
+  "drive_firefox_save_client": {
+    "message": "保存配置"
+  },
+  "drive_firefox_back": {
+    "message": "返回"
+  },
+  "drive_firefox_client_help": {
+    "message": "请在 Google Cloud 的 Web 应用 OAuth 客户端中登记以下回调地址。"
+  },
+  "drive_firefox_client_id": {
+    "message": "OAuth 客户端 ID"
+  },
+  "drive_firefox_client_secret": {
+    "message": "OAuth 客户端密钥"
+  },
+  "drive_firefox_sign_in_failed": {
+    "message": "Google Drive 登录失败。请检查客户端 ID、密钥、回调地址和 Google 测试用户设置。"
+  },
   "drive_oauth_unconfigured": {
     "message": "此构建尚未配置 Google Drive 授权。"
   },
@@ -101,10 +122,6 @@
     "message": "失败。",
     "description": "Update Failure."
   },
-  "about": {
-    "message": "关于",
-    "description": "About."
-  },
   "settings": {
     "message": "设置",
     "description": "Settings."
@@ -162,14 +179,6 @@
   "copied": {
     "message": "已复制",
     "description": "Copied."
-  },
-  "feedback": {
-    "message": "问题反馈",
-    "description": "Feedback."
-  },
-  "source": {
-    "message": "源代码",
-    "description": "Source Code."
   },
   "passphrase_info": {
     "message": "输入密码以解密账户数据。",

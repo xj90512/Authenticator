@@ -6,6 +6,8 @@ export enum StorageLocation {
 interface UserSettingsData {
   // local settings
   driveConnected?: boolean;
+  driveFolder?: string;
+  firefoxDriveCredentials?: string;
   lastRemindingBackupTime?: number;
   offset?: number;
   storageLocation?: StorageLocation;
@@ -25,6 +27,8 @@ interface UserSettingsData {
 // Maybe we can have a better way to define this
 const LocalUserSettingsDataKeys = [
   "driveConnected",
+  "driveFolder",
+  "firefoxDriveCredentials",
   "lastRemindingBackupTime",
   "offset",
   "storageLocation",
@@ -32,7 +36,7 @@ const LocalUserSettingsDataKeys = [
 
 // Old provider credentials must never be copied into browser sync.
 function isRetiredBackupSetting(key: string) {
-  return /^(dropbox|oneDrive)|^drive(?:Token|RefreshToken|Encrypted|Revoked|Folder)$/i.test(
+  return /^(dropbox|oneDrive)|^firefoxDriveGrant$|^drive(?:Token|RefreshToken|Encrypted|Revoked)$/i.test(
     key,
   );
 }
@@ -112,7 +116,10 @@ export class UserSettings {
       (await chrome.storage[location].get("UserSettings"))?.UserSettings || {};
 
     for (const key of Object.keys(storageData)) {
-      if (isRetiredBackupSetting(key)) {
+      if (
+        isRetiredBackupSetting(key) ||
+        (location === StorageLocation.Sync && key === "driveFolder")
+      ) {
         delete storageData[key as keyof UserSettingsData];
       }
     }

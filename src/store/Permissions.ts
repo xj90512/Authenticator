@@ -36,6 +36,11 @@ const permissionDefinitions: Permission[] = [
     revocable: true,
   },
   {
+    id: "downloads",
+    description: chrome.i18n.getMessage("download_enc_backup"),
+    revocable: true,
+  },
+  {
     id: "contextMenus",
     description: chrome.i18n.getMessage("permission_context_menus"),
     revocable: true,
