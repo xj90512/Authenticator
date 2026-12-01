@@ -1,5 +1,6 @@
 import { expect } from "chai";
 import "mocha";
+import sinon from "sinon";
 import { getMatchedEntries, getPopupTargetTab, getSiteName } from "../utils";
 
 mocha.setup("bdd");
@@ -78,22 +79,34 @@ describe("context-menu popup", () => {
   });
 
   it("retrieves the originating tab rather than the active tab", async () => {
-    const tab = await chrome.tabs.create({ url: "about:blank", active: false });
-    const tabId = tab.id!;
-    try {
-      setPageContext({ tabId: String(tabId) });
+    const url = "https://login.example.test/verify";
+    const tab = { id: 7, url, active: false };
+    const get = sinon.stub().withArgs(tab.id).resolves(tab);
+    sinon.stub(chrome.tabs, "get").value(get);
+    setPageContext({ tabId: String(tab.id), url });
 
-      expect((await getPopupTargetTab())?.id).to.equal(tabId);
-    } finally {
-      await chrome.tabs.remove(tabId);
-    }
+    expect(await getPopupTargetTab()).to.equal(tab);
+    expect(get.calledOnceWithExactly(tab.id)).to.equal(true);
+  });
+
+  it("fills only while the originating tab is still on the original site", async () => {
+    const tab = { id: 7, url: "https://login.example.test/verify" };
+    sinon.stub(chrome.tabs, "get").value(sinon.stub().resolves(tab));
+    setPageContext({ tabId: "7", url: "https://login.example.test/signin" });
+    expect((await getPopupTargetTab())?.id).to.equal(tab.id);
+
+    tab.url = "https://other.example.test/verify";
+    expect(await getPopupTargetTab()).to.equal(undefined);
+
+    setPageContext({ tabId: "7" });
+    expect(await getPopupTargetTab()).to.equal(undefined);
   });
 
   it("has no target when the originating tab has closed", async () => {
     const tab = await chrome.tabs.create({ url: "about:blank", active: false });
     const tabId = tab.id!;
     await chrome.tabs.remove(tabId);
-    setPageContext({ tabId: String(tabId) });
+    setPageContext({ tabId: String(tabId), url: "about:blank" });
 
     expect(await getPopupTargetTab()).to.equal(undefined);
   });

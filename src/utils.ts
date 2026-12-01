@@ -19,17 +19,28 @@ export async function getPopupTargetTab() {
     return getCurrentTab();
   }
 
-  // A detached popup targets the tab that opened it, if there was one.
+  // A detached popup can outlive the page that opened it.
   const sourceId = query.get("tabId");
+  const sourceUrl = query.get("url");
   const tabId = Number(sourceId);
   if (!sourceId || !/^\d+$/.test(sourceId) || !Number.isSafeInteger(tabId)) {
     return undefined;
   }
 
   try {
-    return await chrome.tabs.get(tabId);
+    const tab = await chrome.tabs.get(tabId);
+    if (!sourceUrl || !tab.url) {
+      return undefined;
+    }
+    if (tab.url === sourceUrl) {
+      return tab;
+    }
+    const origin = new URL(sourceUrl).origin;
+    return origin !== "null" && new URL(tab.url).origin === origin
+      ? tab
+      : undefined;
   } catch {
-    // The originating tab may already be closed.
+    // The originating tab may have closed or its URL may be unavailable.
     return undefined;
   }
 }
@@ -99,10 +110,8 @@ export function shouldApplySearchFilter(
   return showSearch || searchText !== "";
 }
 
-// `strict` is used by autofill, which pastes a live OTP into the page: it drops
-// the page-controlled <title> match and anchors the host match to a real domain
-// boundary, so a hostile page can't claim another origin's code. Display
-// filtering passes strict=false and stays loose.
+// The autofill shortcut selects an entry by its bound host. The popup can
+// also use the page title to suggest entries for the user to choose from.
 export function getMatchedEntries(
   siteName: Array<string | null>,
   entries: OTPEntryInterface[],
@@ -164,9 +173,7 @@ function isMatchedEntry(
   }
   boundHost = boundHost.replace(/^\.+/, "").toLowerCase();
 
-  // strict (autofill): only ever inject a live code when the page's real host
-  // matches an explicitly bound host. No bound host => never autofill, so a
-  // hostile page can't harvest a code the user didn't mean for it.
+  // Only a matching bound host qualifies an entry for automatic selection.
   if (strict) {
     if (!boundHost) {
       return false;

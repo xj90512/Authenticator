@@ -150,13 +150,7 @@ import * as QRGen from "qrcode-generator";
 import { OTPEntry, OTPType, CodeState, OTPAlgorithm } from "../../models/otp";
 import { autofillTab } from "../../autofill";
 import { EntryStorage } from "../../models/storage";
-import {
-  getPopupTargetTab,
-  getSiteNameFromTab,
-  getMatchedEntries,
-  normalizeHost,
-  stripBoundHost,
-} from "../../utils";
+import { getPopupTargetTab, normalizeHost, stripBoundHost } from "../../utils";
 import { useStyleStore } from "../../store/Style";
 import { useCurrentViewStore } from "../../store/CurrentView";
 import { useQrStore } from "../../store/Qr";
@@ -466,15 +460,8 @@ export default defineComponent({
 
       if (useMenuStore().useAutofill) {
         const tab = await getPopupTargetTab();
-        if (tab?.url) {
-          const matched = getMatchedEntries(
-            getSiteNameFromTab(tab),
-            [entry],
-            true,
-          );
-          if (matched && matched.length === 1) {
-            await autofillTab(tab, code);
-          }
+        if (tab) {
+          await autofillTab(tab, code);
         }
       }
     },

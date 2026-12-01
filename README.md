@@ -2,8 +2,12 @@
 
 Authenticator generates two-factor authentication codes in your browser. This
 version builds on [Hank076/Authenticator](https://github.com/Hank076/Authenticator)
-and retains its host-bound autofill, search, redesigned import, background QR
+and retains its search, redesigned import, background QR
 decoding, and AES-GCM storage with legacy backup support.
+
+With autofill enabled, clicking an entry fills its code on the current page,
+even if the entry has no website set or is bound to a different website.
+The autofill keyboard shortcut requires exactly one entry matching the site's domain.
 
 Desktop Chrome and Firefox can save an encrypted backup to iCloud Drive using
 the browser's file picker. Chrome and Edge also support Google Drive. A master
