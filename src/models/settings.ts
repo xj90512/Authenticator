@@ -5,22 +5,9 @@ export enum StorageLocation {
 
 interface UserSettingsData {
   // local settings
-  driveEncrypted?: boolean;
-  driveFolder?: string;
-  driveRefreshToken?: string;
-  driveRevoked?: boolean;
-  driveToken?: string;
-  dropboxEncrypted?: boolean;
-  dropboxRefreshToken?: string;
-  dropboxRevoked?: boolean;
-  dropboxToken?: string;
+  driveConnected?: boolean;
   lastRemindingBackupTime?: number;
   offset?: number;
-  oneDriveBusiness?: boolean;
-  oneDriveEncrypted?: boolean;
-  oneDriveRevoked?: boolean;
-  oneDriveRefreshToken?: string;
-  oneDriveToken?: string;
   storageLocation?: StorageLocation;
 
   // syncable settings
@@ -37,24 +24,18 @@ interface UserSettingsData {
 
 // Maybe we can have a better way to define this
 const LocalUserSettingsDataKeys = [
-  "driveEncrypted",
-  "driveFolder",
-  "driveRefreshToken",
-  "driveRevoked",
-  "driveToken",
-  "dropboxEncrypted",
-  "dropboxRefreshToken",
-  "dropboxRevoked",
-  "dropboxToken",
+  "driveConnected",
   "lastRemindingBackupTime",
   "offset",
-  "oneDriveBusiness",
-  "oneDriveEncrypted",
-  "oneDriveRevoked",
-  "oneDriveRefreshToken",
-  "oneDriveToken",
   "storageLocation",
 ];
+
+// Old provider credentials must never be copied into browser sync.
+function isRetiredBackupSetting(key: string) {
+  return /^(dropbox|oneDrive)|^drive(?:Token|RefreshToken|Encrypted|Revoked|Folder)$/i.test(
+    key,
+  );
+}
 
 export class UserSettings {
   static items: UserSettingsData = {};
@@ -70,6 +51,9 @@ export class UserSettings {
     const settings: UserSettingsData = {};
 
     for (const key in data) {
+      if (isRetiredBackupSetting(key)) {
+        continue;
+      }
       if (isBooleanOption(key)) {
         settings[key] = data[key] === "true";
       } else if (isNumberOption(key)) {
@@ -127,6 +111,11 @@ export class UserSettings {
     const storageData: UserSettingsData =
       (await chrome.storage[location].get("UserSettings"))?.UserSettings || {};
 
+    for (const key of Object.keys(storageData)) {
+      if (isRetiredBackupSetting(key)) {
+        delete storageData[key as keyof UserSettingsData];
+      }
+    }
     return storageData;
   }
 
@@ -168,17 +157,7 @@ export class UserSettings {
 }
 
 type BooleanOption =
-  | "autofill"
-  | "driveEncrypted"
-  | "driveRevoked"
-  | "dropboxEncrypted"
-  | "dropboxRevoked"
-  | "enableContextMenu"
-  | "oneDriveBusiness"
-  | "oneDriveEncrypted"
-  | "oneDriveRevoked"
-  | "onboardingComplete"
-  | "smartFilter";
+  "autofill" | "enableContextMenu" | "onboardingComplete" | "smartFilter";
 
 type NumberOption = "autolock" | "lastRemindingBackupTime" | "offset" | "zoom";
 
@@ -187,14 +166,7 @@ type JSONOption = "advisorIgnoreList";
 function isBooleanOption(key: string): key is BooleanOption {
   return [
     "autofill",
-    "driveEncrypted",
-    "driveRevoked",
-    "dropboxEncrypted",
-    "dropboxRevoked",
     "enableContextMenu",
-    "oneDriveBusiness",
-    "oneDriveEncrypted",
-    "oneDriveRevoked",
     "onboardingComplete",
     "smartFilter",
   ].includes(key);

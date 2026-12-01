@@ -43,7 +43,7 @@ body:
       options:
         - Not sure / general
         - Generating codes
-        - Cloud backup (Dropbox)
+        - Cloud backup (Google Drive)
         - Autofill on websites
         - Import / export
         - Security advisor

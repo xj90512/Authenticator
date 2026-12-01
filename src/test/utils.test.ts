@@ -31,17 +31,7 @@ import { isKnownArgonEncoding } from "../argon-params";
 import { argonHashEncoded, argonVerifyEncoded } from "../argon-core";
 import { getOTPAuthPerLineFromOPTAuthMigration } from "../models/migration";
 import { useAdvisorStore } from "../store/Advisor";
-import { useBackupStore } from "../store/Backup";
-import {
-  readDropboxTokens,
-  revokeDropboxTokens,
-  writeDropboxTokens,
-} from "../models/backup";
-import {
-  generateDropboxOAuthState,
-  isCloudProviderEnabled,
-  isValidDropboxOAuthState,
-} from "../cloud-providers";
+import { Drive, parseDriveOAuthCallback } from "../models/backup";
 
 // getSiteName() returns [title, nameFromDomain, hostname]. autofill paths call
 // getMatchedEntries(siteName, entries, strict=true). These tests pin the strict
@@ -258,7 +248,7 @@ describe("isSessionLockChange", () => {
 
 // A cloud backup must never carry plaintext secrets off the device. Uploading
 // is only permitted once a master password is set, so the export is encrypted
-// before it leaves for Dropbox / Drive / OneDrive. cloudBackupAllowed only
+// before it leaves for Google Drive. cloudBackupAllowed only
 // reads getEncryptionStatus(), so a tiny stub stands in for a real Encryption.
 describe("cloudBackupAllowed (no plaintext cloud upload without a password)", () => {
   const withPassword = {
@@ -281,225 +271,97 @@ describe("cloudBackupAllowed (no plaintext cloud upload without a password)", ()
   });
 });
 
-describe("cloud provider security boundary", () => {
-  it("only enables Dropbox", () => {
-    expect(isCloudProviderEnabled("dropbox")).to.equal(true);
-    expect(isCloudProviderEnabled("drive")).to.equal(false);
-    expect(isCloudProviderEnabled("onedrive")).to.equal(false);
-    expect(isCloudProviderEnabled("unknown")).to.equal(false);
+describe("Google Drive OAuth callback", () => {
+  const redirect = "http://127.0.0.1/mozoauth2/test-extension";
+  const response = "#access_token=example&expires_in=3600&state=expected";
+
+  it("accepts the registered callback and matching state", () => {
+    expect(
+      parseDriveOAuthCallback(redirect + response, redirect, "expected")?.token,
+    ).to.equal("example");
   });
 
-  it("accepts only the state from the same Dropbox OAuth request", () => {
-    const state = generateDropboxOAuthState();
-    expect(state).to.match(/^[0-9a-f]{32}$/);
-    expect(isValidDropboxOAuthState(state, state)).to.equal(true);
-    expect(isValidDropboxOAuthState(state, "different-state")).to.equal(false);
-    expect(isValidDropboxOAuthState(state, null)).to.equal(false);
-  });
-});
-
-// Dropbox's token/revoke disables the calling access token and its refresh
-// token. Logging out with an expired or missing access token must still reach
-// a successful revoke through the refresh token.
-describe("revokeDropboxTokens", () => {
-  const REVOKE = "https://api.dropboxapi.com/2/auth/token/revoke";
-  const TOKEN = "https://api.dropboxapi.com/oauth2/token";
-  let fetchStub: sinon.SinonStub;
-
-  function respond(status: number, body: object = {}) {
-    return new Response(JSON.stringify(body), { status });
-  }
-
-  function calls() {
-    return fetchStub.getCalls().map((c) => ({
-      url: c.args[0] as string,
-      auth: (c.args[1]?.headers as Record<string, string>)?.Authorization,
-    }));
-  }
-
-  beforeEach(() => {
-    fetchStub = sinon.stub(window, "fetch");
-  });
-
-  afterEach(() => {
-    sinon.restore();
-  });
-
-  it("revokes with a valid access token without refreshing", async () => {
-    fetchStub.resolves(respond(200));
-    expect(await revokeDropboxTokens("access", "refresh")).to.equal(true);
-    expect(calls()).to.deep.equal([{ url: REVOKE, auth: "Bearer access" }]);
-  });
-
-  it("refreshes an expired access token, then revokes with the new one", async () => {
-    fetchStub
-      .onFirstCall()
-      .resolves(respond(401))
-      .onSecondCall()
-      .resolves(respond(200, { access_token: "fresh" }))
-      .onThirdCall()
-      .resolves(respond(200));
-    expect(await revokeDropboxTokens("expired", "refresh")).to.equal(true);
-    expect(calls().map((c) => c.url)).to.deep.equal([REVOKE, TOKEN, REVOKE]);
-    expect(calls()[2].auth).to.equal("Bearer fresh");
-    expect(String(fetchStub.getCall(1).args[1]?.body)).to.include(
-      "refresh_token=refresh",
-    );
-  });
-
-  it("revokes through the refresh token when no access token is stored", async () => {
-    fetchStub
-      .onFirstCall()
-      .resolves(respond(200, { access_token: "fresh" }))
-      .onSecondCall()
-      .resolves(respond(200));
-    expect(await revokeDropboxTokens(undefined, "refresh")).to.equal(true);
-    expect(calls()).to.deep.equal([
-      { url: TOKEN, auth: undefined },
-      { url: REVOKE, auth: "Bearer fresh" },
-    ]);
-  });
-
-  it("reports failure when the refresh token is already invalid", async () => {
-    fetchStub.resolves(respond(400, { error: "invalid_grant" }));
-    expect(await revokeDropboxTokens(undefined, "refresh")).to.equal(false);
-  });
-
-  it("does nothing without tokens", async () => {
-    expect(await revokeDropboxTokens()).to.equal(false);
-    expect(fetchStub.called).to.equal(false);
+  it("rejects an unexpected state, a different redirect, or an expired token", () => {
+    expect(
+      parseDriveOAuthCallback(redirect + response, redirect, "other"),
+    ).to.equal(undefined);
+    expect(
+      parseDriveOAuthCallback(
+        redirect + "/other" + response,
+        redirect,
+        "expected",
+      ),
+    ).to.equal(undefined);
+    expect(
+      parseDriveOAuthCallback(
+        redirect + response.replace("3600", "0"),
+        redirect,
+        "expected",
+      ),
+    ).to.equal(undefined);
   });
 });
 
-// Dropbox tokens are stored encrypted under the master password key; only
-// the unlocked vault can read them, and plaintext from older versions is
-// re-encrypted on the next read.
-describe("encrypted Dropbox token storage", () => {
-  const key = new Encryption("dummy-salted-hash", "dropbox-key-id");
-  const otherKey = new Encryption("another-salted-hash", "other-key-id");
-  const tokens = { accessToken: "sl.access", refreshToken: "refresh-token" };
-  let originalUserSettings: unknown;
+describe("Google Drive upload", () => {
+  const sandbox = sinon.createSandbox();
 
-  async function stored() {
-    await UserSettings.updateItems();
-    return {
-      access: UserSettings.items.dropboxToken,
-      refresh: UserSettings.items.dropboxRefreshToken,
-      revoked: UserSettings.items.dropboxRevoked,
-    };
-  }
+  afterEach(() => sandbox.restore());
 
-  beforeEach(async () => {
-    originalUserSettings = (await chrome.storage.local.get("UserSettings"))
-      .UserSettings;
+  it("does not export or request a token when the vault is locked", async () => {
+    const network = sandbox.stub(globalThis, "fetch");
+    const exporter = sandbox.stub(EntryStorage, "backupGetExport");
+    expect(await new Drive().upload(new Encryption("", ""))).to.equal(false);
+    expect(network.called).to.equal(false);
+    expect(exporter.called).to.equal(false);
   });
 
-  afterEach(async () => {
-    if (originalUserSettings === undefined) {
-      await chrome.storage.local.remove("UserSettings");
-    } else {
-      await chrome.storage.local.set({ UserSettings: originalUserSettings });
-    }
-    await UserSettings.updateItems();
-  });
-
-  it("stores ciphertext and reads it back with the same key", async () => {
-    await writeDropboxTokens(key, tokens);
-    const { access, refresh } = await stored();
-    expect(access).to.match(/^v4:/);
-    expect(refresh).to.match(/^v4:/);
-    expect(await readDropboxTokens(key)).to.deep.equal(tokens);
-  });
-
-  it("leaves the tokens stored while locked", async () => {
-    await writeDropboxTokens(key, tokens);
-    const before = await stored();
-    expect(await readDropboxTokens(new Encryption("", ""))).to.deep.equal({});
-    expect(await readDropboxTokens(undefined)).to.deep.equal({});
-    expect(await stored()).to.deep.equal(before);
-  });
-
-  it("signs out when the tokens belong to another key", async () => {
-    await writeDropboxTokens(key, tokens);
-    expect(await readDropboxTokens(otherKey)).to.deep.equal({});
-    const { access, refresh, revoked } = await stored();
-    expect(access).to.equal(undefined);
-    expect(refresh).to.equal(undefined);
-    expect(revoked).to.equal(true);
-  });
-
-  it("encrypts plaintext tokens from older versions on read", async () => {
-    await UserSettings.updateItems();
-    UserSettings.items.dropboxToken = tokens.accessToken;
-    UserSettings.items.dropboxRefreshToken = tokens.refreshToken;
-    await UserSettings.commitItems();
-
-    expect(await readDropboxTokens(key)).to.deep.equal(tokens);
-    const { access, refresh } = await stored();
-    expect(access).to.match(/^v4:/);
-    expect(refresh).to.match(/^v4:/);
-  });
-
-  it("refuses to store tokens without a key", async () => {
-    let error: unknown;
+  it("requests encrypted export and sends it as a Drive multipart file", async () => {
+    const originalSettings = UserSettings.items;
     try {
-      await writeDropboxTokens(new Encryption("", ""), tokens);
-    } catch (e) {
-      error = e;
+      const encryption = new Encryption("test-salted-hash", "test-key");
+      sandbox.stub(ManagedStorage, "get").resolves(false);
+      sandbox.stub(UserSettings, "updateItems").resolves();
+      UserSettings.items = { driveConnected: true };
+      sandbox.stub(chrome.storage.session, "get").resolves({
+        googleDriveSession: {
+          token: "mock-token",
+          expiresAt: Date.now() + 60_000,
+        },
+      });
+      const payload = {
+        account: { dataType: "EncOTPStorage", data: "v4:sample" },
+      };
+      const exporter = sandbox
+        .stub(EntryStorage, "backupGetExport")
+        .resolves(
+          payload as unknown as Awaited<
+            ReturnType<typeof EntryStorage.backupGetExport>
+          >,
+        );
+      const network = sandbox.stub(globalThis, "fetch");
+      network
+        .onFirstCall()
+        .resolves(new Response(JSON.stringify({ clientId: "mock-client" })));
+      network
+        .onSecondCall()
+        .resolves(new Response(JSON.stringify({ id: "mock-file" })));
+
+      expect(await new Drive().upload(encryption)).to.equal(true);
+      expect(exporter.calledOnceWithExactly(encryption, true)).to.equal(true);
+      const [url, request] = network.secondCall.args;
+      expect(String(url)).to.equal(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+      );
+      expect(request?.method).to.equal("POST");
+      expect(
+        (request?.headers as Record<string, string>).Authorization,
+      ).to.equal("Bearer mock-token");
+      const multipart = await (request?.body as Blob).text();
+      expect(multipart).to.include(JSON.stringify(payload));
+      expect(multipart).to.match(/Authenticator-\d{4}-\d{2}-\d{2}\.json/);
+    } finally {
+      UserSettings.items = originalSettings;
     }
-    expect(error).to.be.instanceOf(Error);
-    const { access, refresh } = await stored();
-    expect(access).to.not.equal(tokens.accessToken);
-    expect(refresh).to.not.equal(tokens.refreshToken);
-  });
-});
-
-describe("useBackupStore disabled provider token cleanup", () => {
-  let originalUserSettings: unknown;
-
-  beforeEach(async () => {
-    originalUserSettings = (await chrome.storage.local.get("UserSettings"))
-      .UserSettings;
-  });
-
-  afterEach(async () => {
-    if (originalUserSettings === undefined) {
-      await chrome.storage.local.remove("UserSettings");
-    } else {
-      await chrome.storage.local.set({ UserSettings: originalUserSettings });
-    }
-    await UserSettings.updateItems();
-  });
-
-  it("removes disabled provider tokens in one initialization while keeping preferences", async () => {
-    await chrome.storage.local.set({
-      UserSettings: {
-        driveToken: "drive-access-token",
-        driveRefreshToken: "drive-refresh-token",
-        oneDriveToken: "onedrive-access-token",
-        oneDriveRefreshToken: "onedrive-refresh-token",
-        driveFolder: "backup-folder",
-        oneDriveBusiness: true,
-      },
-    });
-
-    setActivePinia(createPinia());
-    const store = useBackupStore();
-    await store.init();
-
-    const stored = (await chrome.storage.local.get("UserSettings"))
-      .UserSettings as {
-      driveFolder?: string;
-      oneDriveBusiness?: boolean;
-    };
-    expect(stored).to.not.have.property("driveToken");
-    expect(stored).to.not.have.property("driveRefreshToken");
-    expect(stored).to.not.have.property("oneDriveToken");
-    expect(stored).to.not.have.property("oneDriveRefreshToken");
-    expect(stored.driveFolder).to.equal("backup-folder");
-    expect(stored.oneDriveBusiness).to.equal(true);
-    expect(store.driveToken).to.equal(false);
-    expect(store.oneDriveToken).to.equal(false);
   });
 });
 
@@ -542,9 +404,8 @@ describe("UserSettings.removeItem keeps both storage areas intact", () => {
   describe("sync mode", () => {
     const local = {
       storageLocation: "sync",
-      dropboxToken: "dummy-access",
-      dropboxRefreshToken: "dummy-refresh",
-      dropboxRevoked: true,
+      driveConnected: true,
+      lastRemindingBackupTime: 123,
       offset: 3,
     };
     const sync = {
@@ -556,9 +417,9 @@ describe("UserSettings.removeItem keeps both storage areas intact", () => {
 
     it("deletes a local key without touching the sync area", async () => {
       await seed(local, sync);
-      await UserSettings.removeItem("dropboxRevoked");
+      await UserSettings.removeItem("lastRemindingBackupTime");
 
-      const { dropboxRevoked: _removed, ...expectedLocal } = local;
+      const { lastRemindingBackupTime: _removed, ...expectedLocal } = local;
       expect(await readArea("local")).to.deep.equal(expectedLocal);
       expect(await readArea("sync")).to.deep.equal(sync);
     });
@@ -576,8 +437,8 @@ describe("UserSettings.removeItem keeps both storage areas intact", () => {
   describe("local mode", () => {
     const local = {
       storageLocation: "local",
-      dropboxToken: "dummy-access",
-      dropboxRevoked: true,
+      driveConnected: true,
+      lastRemindingBackupTime: 123,
       autolock: 1,
       encodedPhrase: "dummy-legacy",
     };
@@ -585,9 +446,9 @@ describe("UserSettings.removeItem keeps both storage areas intact", () => {
 
     it("deletes a local key and leaves the sync area alone", async () => {
       await seed(local, sync);
-      await UserSettings.removeItem("dropboxRevoked");
+      await UserSettings.removeItem("lastRemindingBackupTime");
 
-      const { dropboxRevoked: _removed, ...expectedLocal } = local;
+      const { lastRemindingBackupTime: _removed, ...expectedLocal } = local;
       expect(await readArea("local")).to.deep.equal(expectedLocal);
       expect(await readArea("sync")).to.deep.equal(sync);
     });

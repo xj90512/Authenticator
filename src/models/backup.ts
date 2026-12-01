@@ -1,291 +1,213 @@
-import { getCredentials } from "./credentials";
-import { Encryption, isGcmCiphertext } from "./encryption";
-import { UserSettings } from "./settings";
-import { EntryStorage } from "./storage";
 import { cloudBackupAllowed } from "../utils";
+import { isFirefox } from "../browser";
+import { Encryption } from "./encryption";
+import { UserSettings } from "./settings";
+import { EntryStorage, ManagedStorage } from "./storage";
 
-// Revoke a Dropbox grant. Dropbox's token/revoke disables the access token
-// used for the call together with its refresh token, so a missing or expired
-// access token is first replaced through the refresh token. Resolves true once
-// Dropbox confirms the revoke.
-export async function revokeDropboxTokens(
-  accessToken?: string,
-  refreshToken?: string,
-): Promise<boolean> {
-  const revoke = async (token: string) =>
-    (
-      await fetch("https://api.dropboxapi.com/2/auth/token/revoke", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + token },
-      })
-    ).ok;
+export const DRIVE_ORIGIN = "https://www.googleapis.com/*";
+export const DRIVE_REVOKE_ORIGIN = "https://oauth2.googleapis.com/*";
+const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const TOKEN_KEY = "googleDriveSession";
 
-  if (accessToken && (await revoke(accessToken))) {
+type DriveSession = { token: string; expiresAt: number };
+
+export function driveOAuthRedirect() {
+  const redirect = chrome.identity.getRedirectURL();
+  return isFirefox
+    ? `http://127.0.0.1/mozoauth2/${new URL(redirect).hostname.split(".")[0]}`
+    : redirect;
+}
+
+export async function driveConfigured() {
+  if (chrome.runtime.getManifest().oauth2?.client_id) {
     return true;
   }
-  if (!refreshToken) {
+  return Boolean(await webClientId());
+}
+
+async function webClientId(): Promise<string | undefined> {
+  try {
+    const response = await fetch(chrome.runtime.getURL("drive-oauth.json"));
+    if (response.ok) {
+      return (await response.json()).clientId;
+    }
+  } catch {
+    // The package was built without a web OAuth client.
+  }
+  return undefined;
+}
+
+export function parseDriveOAuthCallback(
+  response: string,
+  redirect: string,
+  state: string,
+): DriveSession | undefined {
+  const url = new URL(response);
+  const expected = new URL(redirect);
+  const params = new URLSearchParams(url.hash.slice(1));
+  const token = params.get("access_token");
+  const expiresIn = Number(params.get("expires_in"));
+  if (
+    url.origin !== expected.origin ||
+    url.pathname !== expected.pathname ||
+    params.get("state") !== state ||
+    !token ||
+    !Number.isFinite(expiresIn) ||
+    expiresIn <= 0
+  ) {
+    return undefined;
+  }
+  return { token, expiresAt: Date.now() + expiresIn * 1000 };
+}
+
+async function getDriveToken(
+  interactive: boolean,
+): Promise<string | undefined> {
+  if (chrome.runtime.getManifest().oauth2?.client_id) {
+    const result = await chrome.identity.getAuthToken({ interactive });
+    return result.token;
+  }
+  const clientId = await webClientId();
+  if (!clientId) {
+    return undefined;
+  }
+  if (!interactive) {
+    const { [TOKEN_KEY]: session } =
+      await chrome.storage.session.get(TOKEN_KEY);
+    const cached = session as DriveSession | undefined;
+    if (cached && cached.expiresAt > Date.now() + 30_000) {
+      return cached.token;
+    }
+  }
+  const redirect = driveOAuthRedirect();
+  const state = crypto.randomUUID();
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.search = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: redirect,
+    response_type: "token",
+    scope: DRIVE_SCOPE,
+    state,
+    prompt: interactive ? "select_account" : "none",
+  }).toString();
+  // Firefox requires the explicit redirect_uri option for its loopback URL.
+  const details = isFirefox
+    ? { url: url.href, interactive, redirect_uri: redirect }
+    : { url: url.href, interactive };
+  const response = await chrome.identity.launchWebAuthFlow(details);
+  const session =
+    response && parseDriveOAuthCallback(response, redirect, state);
+  if (!session) {
+    return undefined;
+  }
+  await chrome.storage.session.set({ [TOKEN_KEY]: session });
+  return session.token;
+}
+
+export async function connectDrive() {
+  const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
+  const disabled = await ManagedStorage.get("disableBackup", false);
+  if (!cachedPassphrase || !cachedKeyId || disabled) {
     return false;
   }
-  const res = await fetch("https://api.dropboxapi.com/oauth2/token", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body:
-      "grant_type=refresh_token" +
-      "&refresh_token=" +
-      encodeURIComponent(refreshToken) +
-      "&client_id=" +
-      encodeURIComponent(getCredentials().dropbox.client_id),
-  });
-  if (!res.ok) {
+  const token = await getDriveToken(true);
+  if (!token) {
     return false;
   }
-  const data = await res.json();
-  return Boolean(data.access_token) && (await revoke(data.access_token));
-}
-
-interface DropboxTokens {
-  accessToken?: string;
-  refreshToken?: string;
-}
-
-// Dropbox tokens are stored encrypted under the master password key, like the
-// entries. A value without the ciphertext prefix is a plaintext token an older
-// version stored; it stays usable and is encrypted the next time a key is
-// available. Without an unlocked key the encrypted tokens can't be read, so
-// this returns nothing and leaves them stored.
-export async function readDropboxTokens(
-  encryption?: EncryptionInterface,
-): Promise<DropboxTokens> {
+  const current = await chrome.storage.session.get();
+  if (
+    cachedPassphrase !== current.cachedPassphrase ||
+    cachedKeyId !== current.cachedKeyId
+  ) {
+    await clearDriveToken(token);
+    return false;
+  }
   await UserSettings.updateItems();
-  const stored = [
-    UserSettings.items.dropboxToken,
-    UserSettings.items.dropboxRefreshToken,
-  ];
-  const unlocked = Boolean(encryption?.getEncryptionStatus());
-  if (!unlocked && stored.some((value) => value && isGcmCiphertext(value))) {
-    return {};
-  }
-  const [accessToken, refreshToken] = await Promise.all(
-    stored.map((value) =>
-      value && isGcmCiphertext(value)
-        ? (encryption as EncryptionInterface).getDecryptedString(value)
-        : value,
-    ),
-  );
-  if (accessToken === null || refreshToken === null) {
-    // Encrypted under a key this vault no longer has: sign in again.
-    await markDropboxRevoked();
-    return {};
-  }
-  const tokens = {
-    accessToken: accessToken || undefined,
-    refreshToken: refreshToken || undefined,
-  };
-  if (unlocked && stored.some((value) => value && !isGcmCiphertext(value))) {
-    await writeDropboxTokens(encryption as EncryptionInterface, tokens);
-  }
-  return tokens;
-}
-
-// Stores both tokens encrypted; getEncryptedString throws without a key, so a
-// token is never written as plaintext.
-export async function writeDropboxTokens(
-  encryption: EncryptionInterface,
-  tokens: DropboxTokens,
-) {
-  const [accessToken, refreshToken] = await Promise.all(
-    [tokens.accessToken, tokens.refreshToken].map((token) =>
-      token ? encryption.getEncryptedString(token) : undefined,
-    ),
-  );
-  await UserSettings.updateItems();
-  UserSettings.items.dropboxToken = accessToken;
-  UserSettings.items.dropboxRefreshToken = refreshToken;
+  UserSettings.items.driveConnected = true;
   await UserSettings.commitItems();
+  return true;
 }
 
-async function markDropboxRevoked() {
+async function clearDriveToken(token?: string) {
+  await chrome.storage.session.remove(TOKEN_KEY);
+  if (token && chrome.runtime.getManifest().oauth2?.client_id) {
+    await chrome.identity
+      .removeCachedAuthToken({ token })
+      .catch(() => undefined);
+  }
+}
+
+export async function disconnectDrive() {
   await UserSettings.updateItems();
-  delete UserSettings.items.dropboxToken;
-  delete UserSettings.items.dropboxRefreshToken;
-  UserSettings.items.dropboxRevoked = true;
+  delete UserSettings.items.driveConnected;
   await UserSettings.commitItems();
-}
 
-export class Dropbox implements BackupProvider {
-  constructor(private encryption?: EncryptionInterface) {}
-
-  // Exchanges the refresh token for a new access token and stores it.
-  // Resolves "" when there is no key, no refresh token, or Dropbox refused.
-  private async refreshAccessToken(): Promise<string> {
-    if (!this.encryption?.getEncryptionStatus()) {
-      return "";
-    }
-    const { refreshToken } = await readDropboxTokens(this.encryption);
-    if (!refreshToken) {
-      await markDropboxRevoked();
-      return "";
-    }
-    // PKCE-upgraded flow: refresh without client_secret
-    const res = await fetch("https://api.dropboxapi.com/oauth2/token", {
+  const { [TOKEN_KEY]: session } = await chrome.storage.session.get(TOKEN_KEY);
+  const token: string | undefined =
+    (session as DriveSession | undefined)?.token ??
+    (chrome.runtime.getManifest().oauth2?.client_id
+      ? await getDriveToken(false).catch(() => undefined)
+      : undefined);
+  await clearDriveToken(token);
+  if (token) {
+    void fetch("https://oauth2.googleapis.com/revoke", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body:
-        "grant_type=refresh_token" +
-        "&refresh_token=" +
-        encodeURIComponent(refreshToken) +
-        "&client_id=" +
-        encodeURIComponent(getCredentials().dropbox.client_id),
-    });
-    if (res.status === 401) {
-      await markDropboxRevoked();
-      return "";
-    }
-    const data = await res.json();
-    if (data.error) {
-      if (data.error === "invalid_grant") {
-        await markDropboxRevoked();
-      }
-      console.error(data.error_description);
-      return "";
-    }
-    await writeDropboxTokens(this.encryption, {
-      accessToken: data.access_token,
-      refreshToken,
-    });
-    return data.access_token;
+      body: new URLSearchParams({ token }),
+    }).catch(() => undefined);
   }
+}
 
-  private async getAccessToken(): Promise<string> {
-    if (!this.encryption?.getEncryptionStatus()) {
-      return "";
-    }
-    const { accessToken } = await readDropboxTokens(this.encryption);
-    return accessToken || (await this.refreshAccessToken());
-  }
-
-  async upload(encryption: Encryption) {
-    // Never let a cloud backup carry plaintext secrets: require a master
-    // password (which encrypts the export) before uploading anything.
-    if (!cloudBackupAllowed(encryption)) {
+export class Drive {
+  async upload(encryption?: Encryption) {
+    if (!encryption || !cloudBackupAllowed(encryption)) {
       return false;
     }
-    this.encryption = encryption;
+    const disabled = await ManagedStorage.get("disableBackup", false);
     await UserSettings.updateItems();
-
-    if (UserSettings.items.dropboxEncrypted === undefined) {
-      // Encrypt by default if user hasn't set yet
-      UserSettings.items.dropboxEncrypted = true;
-      UserSettings.commitItems();
+    if (disabled || !UserSettings.items.driveConnected) {
+      return false;
     }
-    const exportData = await EntryStorage.backupGetExport(
-      encryption,
-      UserSettings.items.dropboxEncrypted === true,
-    );
-    const backup = JSON.stringify(exportData, null, 2);
 
-    const url = "https://content.dropboxapi.com/2/files/upload";
-    const token = await this.getAccessToken();
+    const data = await EntryStorage.backupGetExport(encryption, true);
+    const date = new Date().toISOString().slice(0, 10);
+    const boundary = crypto.randomUUID();
+    const body = new Blob([
+      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
+      JSON.stringify({
+        name: `Authenticator-${date}.json`,
+        mimeType: "application/json",
+      }),
+      `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n`,
+      JSON.stringify(data),
+      `\r\n--${boundary}--\r\n`,
+    ]);
+
+    const upload = async (token: string) =>
+      fetch(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": `multipart/related; boundary=${boundary}`,
+          },
+          body,
+        },
+      );
+
+    let token = await getDriveToken(false).catch(() => undefined);
     if (!token) {
       return false;
     }
-    const now = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    const apiArg = {
-      path: `/${now}.json`,
-      mode: "add",
-      autorename: true,
-    };
-    // fetch (not XMLHttpRequest) because upload runs in the MV3 background
-    // service worker, where XHR is not defined.
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + token,
-        "Content-Type": "application/octet-stream",
-        "Dropbox-API-Arg": JSON.stringify(apiArg),
-      },
-      body: backup,
-    });
-    if (res.status === 401) {
-      // Token expired: try refresh once, then retry
-      const newToken = await this.refreshAccessToken();
-      if (!newToken) {
+    let response = await upload(token);
+    if (response.status === 401) {
+      await clearDriveToken(token);
+      token = await getDriveToken(false).catch(() => undefined);
+      if (!token) {
         return false;
       }
-      const retryRes = await fetch(url, {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + newToken,
-          "Content-Type": "application/octet-stream",
-          "Dropbox-API-Arg": JSON.stringify(apiArg),
-        },
-        body: backup,
-      });
-      if (!retryRes.ok) {
-        if (retryRes.status === 401) {
-          await markDropboxRevoked();
-        }
-        return false;
-      }
-      const retryBody = await retryRes.json();
-      return Boolean(retryBody.name);
+      response = await upload(token);
     }
-    if (!res.ok) {
-      // a non-2xx (5xx, HTML error page, ...) is a failed upload, not
-      // something to JSON.parse and maybe misread as success. Surface
-      // Dropbox's body so the actual cause (bad path / arg / scope) is visible.
-      const detail = await res.text();
-      throw new Error(
-        "Dropbox upload failed: HTTP " + res.status + " " + detail,
-      );
-    }
-    const body = await res.json();
-    return Boolean(body.name);
-  }
-
-  async getUser() {
-    const url = "https://api.dropboxapi.com/2/users/get_current_account";
-    const request = (token: string) =>
-      fetch(url, {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + token,
-          "Content-Type": "application/json",
-        },
-        body: "null",
-      });
-    const token = await this.getAccessToken();
-    if (!token) {
-      return "Error: No token";
-    }
-    let res = await request(token);
-    if (res.status === 401) {
-      // Access tokens expire after a few hours; refresh once, then retry.
-      const newToken = await this.refreshAccessToken();
-      if (!newToken) {
-        return "Error: Response was 401. You will be logged out the next time you open OTPilot.";
-      }
-      res = await request(newToken);
-      if (res.status === 401) {
-        await markDropboxRevoked();
-        return "Error: Response was 401. You will be logged out the next time you open OTPilot.";
-      }
-    }
-    try {
-      const data = await res.json();
-      if (data.email) {
-        return data.email as string;
-      } else {
-        console.error("Could not find email in response.", data);
-        return "Error: res.email was undefined.";
-      }
-    } catch (e) {
-      console.error(e);
-      return "Error";
-    }
+    return response.ok && Boolean((await response.json()).id);
   }
 }

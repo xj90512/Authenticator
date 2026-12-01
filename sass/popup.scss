@@ -1546,7 +1546,7 @@ svg {
   }
 }
 
-// ── Cloud provider connected page (design "17b DROPBOX CONNECTED") ───────
+// ── Cloud provider connected page ───────
 #info .cloud-page {
   height: 100%;
   display: flex;
@@ -1784,7 +1784,7 @@ svg {
     color: var(--text-dim);
   }
 
-  .dropbox-spinner {
+  .cloud-spinner {
     width: 20px;
     height: 20px;
     border-radius: var(--radius-pill);
@@ -2207,14 +2207,14 @@ svg {
 }
 
 // Inline "connecting…" indicator on the cloud backup sign-in pages.
-.dropbox-connecting {
+.cloud-connecting {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 10px 0 0 20px;
   color: var(--text-dim);
 
-  .dropbox-spinner {
+  .cloud-spinner {
     width: 14px;
     height: 14px;
     border-radius: var(--radius-pill);

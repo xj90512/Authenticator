@@ -1,0 +1,49 @@
+const fs = require("node:fs");
+const path = require("node:path");
+
+const [target, build] = process.argv.slice(2);
+const manifestPath = path.join(target, "manifest.json");
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+const nativeClient =
+  target === "chrome" ? process.env.GOOGLE_DRIVE_CHROME_CLIENT_ID : "";
+const webClient =
+  target === "firefox"
+    ? process.env.GOOGLE_DRIVE_FIREFOX_CLIENT_ID
+    : target === "edge"
+      ? process.env.GOOGLE_DRIVE_EDGE_CLIENT_ID
+      : "";
+for (const clientId of [nativeClient, webClient]) {
+  if (
+    clientId &&
+    !/^[a-z\d-]+\.apps\.googleusercontent\.com$/i.test(clientId)
+  ) {
+    throw new Error("Invalid Google OAuth client ID");
+  }
+}
+if (
+  target === "chrome" &&
+  build !== "test" &&
+  process.env.AUTHENTICATOR_CHROME_PUBLIC_KEY
+) {
+  const publicKey = process.env.AUTHENTICATOR_CHROME_PUBLIC_KEY;
+  const der = Buffer.from(publicKey, "base64");
+  require("node:crypto").createPublicKey({
+    key: der,
+    type: "spki",
+    format: "der",
+  });
+  manifest.key = der.toString("base64");
+}
+if (nativeClient) {
+  manifest.oauth2 = {
+    client_id: nativeClient,
+    scopes: ["https://www.googleapis.com/auth/drive.file"],
+  };
+}
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+if (webClient) {
+  fs.writeFileSync(
+    path.join(target, "drive-oauth.json"),
+    JSON.stringify({ clientId: webClient }) + "\n",
+  );
+}

@@ -1,12 +1,6 @@
-import { getCredentials } from "./models/credentials";
 import { Encryption } from "./models/encryption";
 import { BrowserStorage, EntryStorage, ManagedStorage } from "./models/storage";
-import {
-  Dropbox,
-  readDropboxTokens,
-  revokeDropboxTokens,
-  writeDropboxTokens,
-} from "./models/backup";
+import { connectDrive } from "./models/backup";
 import {
   getSiteNameFromTab,
   getMatchedEntries,
@@ -19,12 +13,6 @@ import { getOTPAuthPerLineFromOPTAuthMigration } from "./models/migration";
 import { isFirefox } from "./browser";
 import { UserSettings } from "./models/settings";
 import { decodeQrFromImageData, computeQrCropRegion } from "./qr-decoder";
-import {
-  generateDropboxOAuthState,
-  isCloudProviderEnabled,
-  isValidDropboxOAuthState,
-} from "./cloud-providers";
-
 // Put back data a clearLogs rewrite left half done when the worker stopped.
 void BrowserStorage.restoreInterruptedClearLogs().catch((error) =>
   console.error(
@@ -56,6 +44,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       .catch((error) => console.error("clearLogs failed", error))
       .finally(() => sendResponse(true));
     return true;
+  }
+
+  if (message.action === "connectDrive") {
+    void connectDrive()
+      .catch(() => false)
+      .then((connected) =>
+        chrome.runtime.sendMessage({ action: "driveAuthDone", connected }),
+      )
+      .catch(() => undefined);
+    return false;
   }
 
   // None of these handlers send a response, so do the async work fire-and-forget
@@ -95,8 +93,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       });
       chrome.alarms.clear("autolock");
       setAutolock();
-    } else if (isCloudProviderEnabled(message.action)) {
-      getBackupToken(message.action);
     } else if (message.action === "lock") {
       chrome.storage.session.set({ cachedPassphrase: null, cachedKeyId: null });
     } else if (message.action === "resetAutolock") {
@@ -447,195 +443,6 @@ async function getTotp(
         return true;
       }
     }
-  }
-}
-
-// Generate a PKCE code_verifier (43+ random URL-safe chars) and its
-// code_challenge (base64url-encoded SHA-256 of the verifier).
-async function generatePkce(): Promise<{
-  codeVerifier: string;
-  codeChallenge: string;
-}> {
-  const array = new Uint8Array(48);
-  crypto.getRandomValues(array);
-  // base64url-encode the random bytes for the verifier
-  const codeVerifier = btoa(String.fromCharCode(...array))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=/g, "");
-
-  const encoder = new TextEncoder();
-  const data = encoder.encode(codeVerifier);
-  const digest = await crypto.subtle.digest("SHA-256", data);
-  const codeChallenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=/g, "");
-
-  return { codeVerifier, codeChallenge };
-}
-
-function getBackupToken(service: string) {
-  if (!isCloudProviderEnabled(service)) {
-    return;
-  }
-
-  if (service === "dropbox") {
-    // Upgrade from implicit flow to Authorization Code + PKCE (no secret).
-    void (async () => {
-      const { codeVerifier, codeChallenge } = await generatePkce();
-      const redirUrl = chrome.identity.getRedirectURL();
-      const state = generateDropboxOAuthState();
-      const authUrl =
-        "https://www.dropbox.com/oauth2/authorize" +
-        "?response_type=code" +
-        "&client_id=" +
-        encodeURIComponent(getCredentials().dropbox.client_id) +
-        "&redirect_uri=" +
-        encodeURIComponent(redirUrl) +
-        "&code_challenge=" +
-        encodeURIComponent(codeChallenge) +
-        "&code_challenge_method=S256" +
-        "&token_access_type=offline" +
-        "&state=" +
-        encodeURIComponent(state);
-
-      chrome.identity.launchWebAuthFlow(
-        { url: authUrl, interactive: true },
-        async (redirectedTo) => {
-          if (!redirectedTo) {
-            chrome.runtime
-              .sendMessage({ action: "dropboxauthdone" })
-              .catch(() => undefined);
-            return;
-          }
-          // callback 必須帶回同一次授權請求的 state，否則不交換 token。
-          let code: string | undefined;
-          let callbackState: string | null = null;
-          try {
-            const parsedUrl = new URL(redirectedTo);
-            code = parsedUrl.searchParams.get("code") ?? undefined;
-            callbackState = parsedUrl.searchParams.get("state");
-          } catch {
-            /* invalid URL — fall through */
-          }
-          if (!code || !isValidDropboxOAuthState(state, callbackState)) {
-            chrome.runtime
-              .sendMessage({ action: "dropboxauthdone" })
-              .catch(() => undefined);
-            return;
-          }
-
-          // Exchange code for tokens (PKCE — no client_secret)
-          try {
-            const response = await fetch(
-              "https://api.dropboxapi.com/oauth2/token",
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/x-www-form-urlencoded",
-                },
-                body:
-                  "code=" +
-                  encodeURIComponent(code) +
-                  "&code_verifier=" +
-                  encodeURIComponent(codeVerifier) +
-                  "&client_id=" +
-                  encodeURIComponent(getCredentials().dropbox.client_id) +
-                  "&redirect_uri=" +
-                  encodeURIComponent(redirUrl) +
-                  "&grant_type=authorization_code",
-              },
-            );
-            if (!response.ok) {
-              console.error(
-                "Dropbox token exchange failed: HTTP " + response.status,
-              );
-              return;
-            }
-            const res = await response.json();
-            if (!res.access_token) {
-              console.error("Dropbox token exchange failed");
-              return;
-            }
-            // Tokens are stored encrypted under the master password key. The
-            // sign-in can take minutes; if the vault locked meanwhile, drop
-            // the tokens rather than store them as plaintext.
-            const { cachedPassphrase, cachedKeyId } =
-              await chrome.storage.session.get();
-            const encryption = new Encryption(
-              cachedPassphrase as string,
-              cachedKeyId as string,
-            );
-            if (!encryption.getEncryptionStatus()) {
-              revokeDropboxTokens(res.access_token).catch(() => undefined);
-              // caught below, which still reports dropboxauthdone
-              throw new Error("Dropbox sign-in finished while locked");
-            }
-            const {
-              accessToken: oldAccessToken,
-              refreshToken: oldRefreshToken,
-            } = await readDropboxTokens(encryption);
-            await writeDropboxTokens(encryption, {
-              accessToken: res.access_token,
-              refreshToken: res.refresh_token,
-            });
-            await UserSettings.updateItems();
-            UserSettings.items.dropboxRevoked = false;
-            await UserSettings.commitItems();
-            // Signing in again replaces the stored grant; revoke the old one
-            // so it doesn't stay valid unseen. Skip it if Dropbox handed the
-            // same token back, which would revoke the new grant too.
-            if (
-              (oldAccessToken || oldRefreshToken) &&
-              oldAccessToken !== res.access_token &&
-              oldRefreshToken !== res.refresh_token
-            ) {
-              revokeDropboxTokens(oldAccessToken, oldRefreshToken)
-                .then((revoked) => {
-                  if (!revoked) {
-                    console.error("Revoking the previous Dropbox grant failed");
-                  }
-                })
-                .catch((error) =>
-                  console.error(
-                    "Revoking the previous Dropbox grant failed",
-                    error,
-                  ),
-                );
-            }
-            await uploadBackup("dropbox");
-          } catch (error) {
-            console.error("Dropbox token exchange failed", error);
-          }
-          chrome.runtime
-            .sendMessage({ action: "dropboxauthdone" })
-            .catch(() => undefined);
-        },
-      );
-    })();
-    return;
-  }
-}
-
-async function uploadBackup(service: string) {
-  if (!isCloudProviderEnabled(service)) {
-    return;
-  }
-
-  const { cachedPassphrase, cachedKeyId } = await chrome.storage.session.get();
-  const encryption = new Encryption(
-    cachedPassphrase as string,
-    cachedKeyId as string,
-  );
-
-  switch (service) {
-    case "dropbox":
-      await new Dropbox(encryption).upload(encryption);
-      break;
-
-    default:
-      break;
   }
 }
 

@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator genererer tofaktorkoder (2FA), med kryptert skysikkerhetskopiering, nettstedstilpasset autofyll og sikkerhetsråd.",
+    "message": "Authenticator genererer tofaktorkoder (2FA), med kryptert skysikkerhetskopiering, nettstedstilpasset autofyll og sikkerhetsråd.",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "Tilbakestill OTPilot"
+    "message": "Tilbakestill Authenticator"
   },
   "delete_all_warning": {
-    "message": "Dette vil slette alle dataene dine og fullstendig tilbakestille OTPilot. Du vil ikke kunne gjenopprette noen slettede data! Du bør vurdere å lagre en sikkerhetskopi før du tilbakestiller OTPilot."
+    "message": "Dette vil slette alle dataene dine og fullstendig tilbakestille Authenticator. Du vil ikke kunne gjenopprette noen slettede data! Du bør vurdere å lagre en sikkerhetskopi før du tilbakestiller Authenticator."
   },
   "security_warning": {
     "message": "Dette passordet vil bli brukt til å kryptere kontoene dine. Ingen kan hjelpe deg hvis du glemmer passordet.",
@@ -281,10 +287,6 @@
     "message": "Vis alle oppføringer",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Advarsel: sikkerhetskopier er ikke kryptert. Bruk på egen risiko.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Du må oppgi riktig passord for å importere sikkerhetskopier.",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "Rediger",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Manuell sikkerhetskopiering",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "Bruk autofyll",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "Skann denne koden med OTPilot på en annen enhet for å flytte denne kontoen over – den forlater aldri enhetene dine.",
+    "message": "Skann denne koden med Authenticator på en annen enhet for å flytte denne kontoen over – den forlater aldri enhetene dine.",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "Logg inn (Bedrift)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "Hvorfor krever bedriftskontoer flere tillatelser?"
-  },
   "log_out": {
     "message": "Logg ut",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "Det oppsto et problem med tilkoblingen til $SERVICE$-kontoen din, vennligst logg deg på igjen.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "Gir skrivetilgang til utklippstavlen for å kopiere koder til utklippstavlen når du klikker på kontoen."
   },
   "permission_context_menus": {
-    "message": "Legger til OTPilot i kontekstmenyen."
+    "message": "Legger til Authenticator i kontekstmenyen."
   },
   "permission_sync_clock": {
     "message": "Tillater klokkesynk med Google."
   },
-  "permission_dropbox": {
-    "message": "Tillater sikkerhetskopiering til Dropbox."
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Du må deaktivere Dropbox-sikkerhetskopiering først."
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "Ukjent tillatelse. Hvis du ser denne meldingen, vennligst send en feilrapport."

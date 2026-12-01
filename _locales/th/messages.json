@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator สร้างรหัสยืนยันตัวตนแบบสองขั้นตอน (2FA) พร้อมการสำรองข้อมูลบนคลาวด์แบบเข้ารหัส การป้อนรหัสอัตโนมัติที่ตรงกับเว็บไซต์ และคำแนะนำด้านความปลอดภัย",
+    "message": "Authenticator สร้างรหัสยืนยันตัวตนแบบสองขั้นตอน (2FA) พร้อมการสำรองข้อมูลบนคลาวด์แบบเข้ารหัส การป้อนรหัสอัตโนมัติที่ตรงกับเว็บไซต์ และคำแนะนำด้านความปลอดภัย",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "รีเซ็ต OTPilot"
+    "message": "รีเซ็ต Authenticator"
   },
   "delete_all_warning": {
-    "message": "การดำเนินการนี้จะลบข้อมูลทั้งหมดของคุณและรีเซ็ต OTPilot อย่างสมบูรณ์ คุณจะไม่สามารถกู้คืนข้อมูลที่ถูกลบได้เลย ควรพิจารณาสำรองข้อมูลก่อนรีเซ็ต OTPilot"
+    "message": "การดำเนินการนี้จะลบข้อมูลทั้งหมดของคุณและรีเซ็ต Authenticator อย่างสมบูรณ์ คุณจะไม่สามารถกู้คืนข้อมูลที่ถูกลบได้เลย ควรพิจารณาสำรองข้อมูลก่อนรีเซ็ต Authenticator"
   },
   "security_warning": {
     "message": "รหัสผ่านนี้จะถูกใช้เพื่อเข้ารหัสบัญชีของคุณ ไม่มีใครสามารถช่วยคุณได้หากคุณลืมรหัสผ่าน",
@@ -281,10 +287,6 @@
     "message": "แสดงรายการทั้งหมด",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "ระวัง! การสำรองข้อมูลจะไม่เข้ารหัส โปรดรับความเสี่ยงด้วยตัวคุณเอง",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "โปรดระบุรหัสผ่านที่ถูกต้องเพื่อนำเข้าการสำรองข้อมูล",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "แก้ไข",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "เรียกใช้การสำรองข้อมูลด้วยตนเอง",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "ใช้งานการป้อนอัตโนมัติ",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "สแกนโค้ดนี้ด้วย OTPilot บนอุปกรณ์อื่นเพื่อโอนย้ายบัญชีนี้ไป — ข้อมูลจะไม่ออกจากอุปกรณ์ของคุณเลย",
+    "message": "สแกนโค้ดนี้ด้วย Authenticator บนอุปกรณ์อื่นเพื่อโอนย้ายบัญชีนี้ไป — ข้อมูลจะไม่ออกจากอุปกรณ์ของคุณเลย",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "ลงชื่อเข้าใช้ (ธุรกิจ)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "เพราะเหตุใดบัญชีธุรกิจต้องการขออนุญาตเพิ่มเติม?"
-  },
   "log_out": {
     "message": "ออกจากระบบ",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "เกิดปัญหาในการเชื่อมต่อกับบัญชี $SERVICE$ ของคุณ โปรดลงชื่อเข้าใช้อีกครั้ง",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "ให้สิทธิ์การเข้าถึงแบบเขียนอย่างเดียวในคลิปบอร์ดเพื่อคัดลอกรหัสไปยังคลิปบอร์ดเมื่อคุณคลิกที่บัญชี"
   },
   "permission_context_menus": {
-    "message": "เพิ่ม OTPilot ให้กับเมนูบริบท"
+    "message": "เพิ่ม Authenticator ให้กับเมนูบริบท"
   },
   "permission_sync_clock": {
     "message": "อนุญาตให้ซิงค์นาฬิกากับ Google"
   },
-  "permission_dropbox": {
-    "message": "อนุญาตให้สำรองข้อมูลไปยัง Dropbox"
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "คุณต้องปิดใช้งานการสำรองข้อมูล Dropbox ก่อน"
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "ไม่ทราบการอนุญาต หากเห็นข้อความนี้ โปรดส่งรายงานข้อบกพร่อง"

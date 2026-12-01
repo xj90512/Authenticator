@@ -1,14 +1,20 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator generates two-factor (2FA) codes, with encrypted cloud backup, host-matched autofill, and security advice.",
+    "message": "Authenticator generates two-factor (2FA) codes, with encrypted cloud backup, host-matched autofill, and security advice.",
     "description": "Extension Description."
   },
   "added": {
@@ -124,10 +130,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "Reset OTPilot"
+    "message": "Reset Authenticator"
   },
   "delete_all_warning": {
-    "message": "This will delete all of your data and completely reset OTPilot. You will not be able to recover any deleted data! You should consider saving a backup before resetting OTPilot."
+    "message": "This will delete all of your data and completely reset Authenticator. You will not be able to recover any deleted data! You should consider saving a backup before resetting Authenticator."
   },
   "security_warning": {
     "message": "This password will be used to encrypt your accounts. No one can help you if you forget the password.",
@@ -277,10 +283,6 @@
     "message": "Show all entries",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Warning: backups are unencrypted. Use at your own risk.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "You must provide correct password to import backups.",
     "description": "Error password warning when import backups."
@@ -316,10 +318,6 @@
   "edit": {
     "message": "Edit",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Manual Backup",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "Use Autofill",
@@ -366,7 +364,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "Scan this code with OTPilot on another device to move this account across — it never leaves your devices.",
+    "message": "Scan this code with Authenticator on another device to move this account across — it never leaves your devices.",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -461,16 +459,13 @@
     "message": "Sign in (Business)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "Why do business accounts require more permissions?"
-  },
   "log_out": {
     "message": "Logout",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "There was an issue connecting to your $SERVICE$ account, please sign in again.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -598,16 +593,16 @@
     "message": "Grants write-only access to the clipboard to copy codes to clipboard when you click on the account."
   },
   "permission_context_menus": {
-    "message": "Adds OTPilot to context menu."
+    "message": "Adds Authenticator to context menu."
   },
   "permission_sync_clock": {
     "message": "Allows clock sync with Google."
   },
-  "permission_dropbox": {
-    "message": "Allows backup to Dropbox."
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "You must disable Dropbox backup first."
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "Unknown permission. If see this message, please send a bug report."

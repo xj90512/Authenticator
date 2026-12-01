@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator generearret twafaktor (2FA) koades, mei fersifere cloud-reservekopy, host-keppele automatysk ynfoljen, en befeiligingsadvys.",
+    "message": "Authenticator generearret twafaktor (2FA) koades, mei fersifere cloud-reservekopy, host-keppele automatysk ynfoljen, en befeiligingsadvys.",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "OTPilot opnij inisjalisearje"
+    "message": "Authenticator opnij inisjalisearje"
   },
   "delete_all_warning": {
-    "message": "Dit sil al jo gegevens fuortsmite en OTPilot folslein opnij inisjalisearje. Jo binne net yn steat om fuortsmiten gegevens te werstellen! Oerwaagje om in reservekopy te bewarjen eardat jo OTPilot opnij inisjalisearje."
+    "message": "Dit sil al jo gegevens fuortsmite en Authenticator folslein opnij inisjalisearje. Jo binne net yn steat om fuortsmiten gegevens te werstellen! Oerwaagje om in reservekopy te bewarjen eardat jo Authenticator opnij inisjalisearje."
   },
   "security_warning": {
     "message": "Dit wachtwurd wurdt brûkt foar it fersiferjen fan jo accounts. Net ien kin jo helpe as jo it wachtwurd ferjitte.",
@@ -281,10 +287,6 @@
     "message": "Lit alle ynfieren sjen",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Warskôging: reservekopyen binne net fersifere. Brûk op eigen risiko.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Jo moatte it krekte wachtwurd opjaan om reservekopyen te ymportearjen.",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "Bewurkje",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Hânmjittige reservekopy",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "Automatysk ynfolje brûke",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "Scan dizze koade mei OTPilot op in oar apparaat om dit account oer te setten — it ferlit noait jo apparaten.",
+    "message": "Scan dizze koade mei Authenticator op in oar apparaat om dit account oer te setten — it ferlit noait jo apparaten.",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "Oanmelde (Saaklik)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "Wêrom hawwe saaklike accounts mear tastimmingen nedich?"
-  },
   "log_out": {
     "message": "Ôfmelde",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "Der wie in probleem mei de ferbining nei jo $SERVICE$-account, meld jo opnij oan.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "Jout allinnich-skriuwrjochttagong ta it klamboerd om koaden nei it klamboerd te kopiearjen wannear’t jo op de account klikke."
   },
   "permission_context_menus": {
-    "message": "Foeget OTPilot ta oan kontekstmenu."
+    "message": "Foeget Authenticator ta oan kontekstmenu."
   },
   "permission_sync_clock": {
     "message": "Tiidssyngronisaasje mei Google tastean."
   },
-  "permission_dropbox": {
-    "message": "Reservekopy nei Dropbox tastean."
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Jo moatte earst reservekopy nei Dropbox útskeakelje."
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "Ûnbekende tastimming. As dit berjocht werjûn wurdt, stjoer dan in bugrapport."

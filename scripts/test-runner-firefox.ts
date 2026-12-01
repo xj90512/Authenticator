@@ -7,7 +7,7 @@ import path from "path";
 import { MochaTestResults, printTestResults } from "./test-report";
 
 // browser_specific_settings.gecko.id in manifests/manifest-firefox-testing.json
-const GECKO_ID = "{aa04367e-4dc8-4833-87a1-43ee93ce9a42}";
+const GECKO_ID = "authenticator-drive@local";
 // Fixed moz-extension UUID so the test page has a known URL.
 const EXTENSION_UUID = "0a7e3c11-5b2d-4f6e-9c8a-1d2e3f405162";
 const TIMEOUT_MS = 120000;

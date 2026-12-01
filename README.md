@@ -1,19 +1,15 @@
-# OTPilot Authenticator <img align="right" width="100" height="100" src="https://github.com/Hank076/Authenticator/blob/dev/images/icon.svg">
+# Authenticator
 
-> OTPilot Authenticator generates 2-Step Verification (OTP) codes in your browser.
+Authenticator generates two-factor authentication codes in your browser. This
+version builds on [Hank076/Authenticator](https://github.com/Hank076/Authenticator)
+and retains its host-bound autofill, search, redesigned import, background QR
+decoding, and AES-GCM storage with legacy backup support.
 
-**Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/otpilot-authenticator/compmlfocdmifebgiecbajaidkmgkonc) · [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/otpilot-authenticator/)
-
-This is a fork of [Authenticator-Extension/Authenticator](https://github.com/Authenticator-Extension/Authenticator) ([source of this fork](https://github.com/Hank076/Authenticator)). On top of upstream, this fork adds:
-
-- **Native Web Crypto encryption** — crypto-js is no longer maintained, so the vault moved to Web Crypto AES-GCM (Argon2id-derived key, a fresh random IV per record, GCM auth tag). A wrong password or tampered data now fails loudly instead of decrypting into a silently wrong code; legacy CBC ciphertext stays readable and upgrades on the next write.
-- **Host-bound autofill** — codes are only injected when the page's real host matches the account. Upstream matched on the page title, which the visited site controls.
-- **Smart filtering and search** — accounts related to the current site are highlighted by default. Search narrows the list by issuer or account name; you can turn smart filtering off in Preferences.
-- **Master password required for cloud backup** — uploads are blocked entirely until one is set, so an unencrypted vault can never leave the device.
-- **Dropbox backup via OAuth PKCE** — Authorization Code + PKCE through `chrome.identity.launchWebAuthFlow`; no client secret ships in the extension. (Google Drive backup was removed in 2026-07; OneDrive is a disabled placeholder.)
-- **Smaller footprint in your tabs** — QR decoding moved from the content script into the background worker, cutting injected code from ~1.9 MiB to ~55 KiB. Four unused OAuth host permissions and their CSP `connect-src` entries were removed.
-- **Modernized QR stack** — the parallel `qrcode-reader` / `jsqr` decoders were consolidated onto `@zxing/library`; `qrcode-generator` upgraded to v2.
-- **Redesigned import flow** and a CSS custom-property design system (`sass/_tokens.scss`).
+Google Drive is the only cloud backup provider. A master password is required
+for cloud backup, and uploaded files are always encrypted. Local import and
+export are available without a Google account. To restore, download the
+`Authenticator-YYYY-MM-DD.json` backup from Drive and import it using the backup
+password.
 
 ## Build Setup
 
@@ -22,15 +18,48 @@ This is a fork of [Authenticator-Extension/Authenticator](https://github.com/Aut
 pnpm install
 
 # build for a target
-pnpm run [chrome, firefox, edge, prod]
+pnpm run chrome
+pnpm run firefox
+# Other targets: edge, prod
 ```
 
 Notes:
 
-- Build output goes to `chrome/` / `firefox/` / `edge/` (bundles under `<target>/js/`); these directories are gitignored. Each target build wipes the other targets' output directories first.
+- Build output goes to `chrome/` / `firefox/` / `edge/` (bundles under `<target>/js/`); these directories are gitignored. Build targets can be loaded side by side from their own folders.
 - `pnpm install` downloads Chrome for Testing for the test suite: `pnpm-workspace.yaml` allows puppeteer's install script via `allowBuilds`. Set `PUPPETEER_SKIP_DOWNLOAD=true` to skip the download when you only build.
-- `pnpm run prod` aborts if `src/models/credentials.ts` is empty (OAuth credentials are kept out of the repo). `chrome`/`test` builds only warn — everything works except live cloud backup.
 - **Windows**: builds run through `bash scripts/build.sh`, so use a full [Git Bash](https://git-scm.com/download/win) (with complete coreutils). Running `pnpm run test` from plain PowerShell fails with `'bash' is not recognized`.
+
+## Local installation and Google Drive setup
+
+- Chrome: use **Load unpacked** at `chrome://extensions` and select `chrome/`.
+- Firefox: use **Load Temporary Add-on** at
+  `about:debugging#/runtime/this-firefox` and select `firefox/manifest.json`.
+  Firefox removes temporary add-ons on restart.
+
+Enable the Google Drive API and configure an OAuth consent screen in your
+Google Cloud project. This build uses the limited `drive.file` scope.
+
+- **Chrome:** load the unpacked build once to obtain its extension ID. Create a
+  [Chrome Extension OAuth client](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth)
+  for that ID, then rebuild with `GOOGLE_DRIVE_CHROME_CLIENT_ID` set to the
+  public client ID. Keep the folder path stable, or set
+  `AUTHENTICATOR_CHROME_PUBLIC_KEY` to a stable base64 SPKI public key when
+  building, and register the resulting ID.
+- **Firefox:** create a Web application OAuth client. In the extension's
+  debugging console, evaluate `chrome.identity.getRedirectURL()`. Take the
+  first hostname label and register the exact
+  `http://127.0.0.1/mozoauth2/<label>` redirect.
+  Set `GOOGLE_DRIVE_FIREFOX_CLIENT_ID` to the public client ID before building.
+  Firefox uses the loopback redirect supported by
+  [Mozilla's identity API](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/identity)
+  and short-lived tokens. Silent renewal depends on the Google login session;
+  if it expires, disconnect and sign in again.
+- **Edge:** set `GOOGLE_DRIVE_EDGE_CLIENT_ID` to a Web application client
+  configured for the exact URL returned by `chrome.identity.getRedirectURL()`.
+
+Only public OAuth client IDs are packaged. Google login must be verified with
+the configured app and a test user on each browser. A normal build without
+configuration still supports OTP, local import and export.
 
 ## Development (Chrome)
 

@@ -1,3 +1,4 @@
+import { DRIVE_ORIGIN, DRIVE_REVOKE_ORIGIN } from "../models/backup";
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { Permission } from "../models/permission";
@@ -44,17 +45,17 @@ const permissionDefinitions: Permission[] = [
     description: chrome.i18n.getMessage("permission_sync_clock"),
     revocable: true,
   },
-  {
-    id: "https://*.dropboxapi.com/*",
-    description: chrome.i18n.getMessage("permission_dropbox"),
+  ...[DRIVE_ORIGIN, DRIVE_REVOKE_ORIGIN].map((id): Permission => ({
+    id,
+    description: chrome.i18n.getMessage("permission_drive"),
     revocable: true,
     validation: [
       async () => {
         await UserSettings.updateItems();
-        if (UserSettings.items.dropboxToken !== undefined) {
+        if (UserSettings.items.driveConnected === true) {
           return {
             valid: false,
-            message: chrome.i18n.getMessage("permission_dropbox_cannot_revoke"),
+            message: chrome.i18n.getMessage("permission_drive_cannot_revoke"),
           };
         }
         return {
@@ -62,7 +63,7 @@ const permissionDefinitions: Permission[] = [
         };
       },
     ],
-  },
+  })),
 ];
 
 function getPermissionById(permissionId: string): Permission {

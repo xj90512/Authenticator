@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "立即备份"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "此构建尚未配置 Google Drive 授权。"
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator 可生成两步验证 (2FA) 验证码，并提供加密云备份、按网站匹配的自动填充和安全建议。",
+    "message": "Authenticator 可生成两步验证 (2FA) 验证码，并提供加密云备份、按网站匹配的自动填充和安全建议。",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "重置 OTPilot"
+    "message": "重置 Authenticator"
   },
   "delete_all_warning": {
-    "message": "这将删除所有数据并完全重置 OTPilot。任何已删除的数据都无法恢复！在重置 OTPilot 之前您应保存备份。"
+    "message": "这将删除所有数据并完全重置 Authenticator。任何已删除的数据都无法恢复！在重置 Authenticator 之前您应保存备份。"
   },
   "security_warning": {
     "message": "您的账户数据将使用此密码进行加密。如果您忘记了密码，没有人能够提供帮助。",
@@ -281,10 +287,6 @@
     "message": "显示全部条目",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "警告：备份未加密，您需自担风险。",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "您必须提供正确的密码才能导入备份。",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "编辑",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "手动备份",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "启用自动填充",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "在另一台设备上用 OTPilot 扫描此二维码即可转移此账户 — 数据绝不离开您的设备。",
+    "message": "在另一台设备上用 Authenticator 扫描此二维码即可转移此账户 — 数据绝不离开您的设备。",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "登录 (企业版)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "为何企业版账户需要更多权限？"
-  },
   "log_out": {
     "message": "注销",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "连接到您的 $SERVICE$ 账号时出错，请重新登录。",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "授予剪贴板只写权限，以便在您点击账户时将验证码复制到剪贴板。"
   },
   "permission_context_menus": {
-    "message": "将 OTPilot 添加到右键菜单。"
+    "message": "将 Authenticator 添加到右键菜单。"
   },
   "permission_sync_clock": {
     "message": "允许从 Google 同步时间。"
   },
-  "permission_dropbox": {
-    "message": "允许备份到 Dropbox。"
+  "permission_drive": {
+    "message": "允许将加密备份上传到 Google Drive。"
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "您必须先停用 Dropbox 备份。"
+  "permission_drive_cannot_revoke": {
+    "message": "请先断开 Google Drive，再移除此权限。"
   },
   "permission_unknown_permission": {
     "message": "未知权限。如果您看到此消息，请发送错误报告。"

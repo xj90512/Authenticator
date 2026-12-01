@@ -7,10 +7,6 @@
 #   'chrome', 'firefox', 'edge', 'test', or 'prod'
 
 PLATFORM=$1
-REMOTE=$(git config --get remote.origin.url)
-CREDS=$(cat ./src/models/credentials.ts | tr -d '\n')
-# Dropbox is the only cloud provider; its client_id must be filled in.
-CREDREGEX='dropbox: *\{ *client_id: *"[^"]+"'
 STYLEFILES="./src/* ./src/**/* ./src/**/**/* ./src/**/**/**/* ./sass/*.scss"
 set -e
 
@@ -21,7 +17,11 @@ fi
 
 echo "Removing old build files..."
 rm -rf build js css
-rm -rf firefox chrome edge release test
+case "$PLATFORM" in
+    prod) rm -rf release chrome firefox edge ;;
+    test) rm -rf test chrome firefox ;;
+    *) rm -rf "$PLATFORM" ;;
+esac
 echo "Checking style..."
 if ./node_modules/.bin/prettier --check $STYLEFILES 1> /dev/null ; then
     true
@@ -30,24 +30,6 @@ else
 fi
 
 ./node_modules/.bin/eslint .
-
-if ! [[ $CREDS =~ $CREDREGEX ]] ; then
-    if [[ $PLATFORM = "prod" ]]; then
-        echo -e "\e[7m\033[33mError: Missing info in credentials.ts\033[0m"
-        exit 1
-    else
-        echo -e "\e[7m\033[33mWarning: Missing info in credentials.ts\033[0m"
-    fi
-fi
-
-if ! [[ $REMOTE = *"https://github.com/Authenticator-Extension/Authenticator.git"* || $REMOTE = *"git@github.com:Authenticator-Extension/Authenticator.git"* || $CI ]] ; then
-    echo
-    echo -e "\e[7m\033[33mNotice\033[0m"
-    echo
-    echo -e "Thanks for forking Authenticator! If you plan on redistributing your own version of Authenticator please generate your own API keys and put them in ./src/models/credentials.ts and ./manifest-chrome.json"
-    echo "Clear this warning by commenting it out in ./scripts/build.sh"
-    echo
-fi
 
 echo "Compiling..."
 if [[ $PLATFORM = "prod" ]]; then
@@ -87,6 +69,7 @@ postCompile () {
     fi
 
     cp manifests/manifest-pwa.json $1/manifest-pwa.json
+    node scripts/configure-drive.js "$1" "$PLATFORM"
 
     # Release builds ship without the in-browser test runner and QR debug page.
     if [[ $PLATFORM = "prod" ]]; then

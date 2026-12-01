@@ -9,14 +9,15 @@ const manifestPaths = [
   "manifest-firefox-testing.json",
 ];
 const forbidden = [
-  "www.googleapis.com",
-  "accounts.google.com/o/oauth2/revoke",
+  "dropbox",
   "graph.microsoft.com",
   "login.microsoftonline.com",
 ];
 const allowedConnectSources = new Set([
+  "'self'",
   "https://www.google.com/",
-  "https://*.dropboxapi.com",
+  "https://www.googleapis.com",
+  "https://oauth2.googleapis.com",
 ]);
 let failed = false;
 
@@ -44,9 +45,6 @@ function findForbidden(value, manifestPath, field) {
 for (const filename of manifestPaths) {
   const manifestPath = path.join("manifests", filename);
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  if (manifest.oauth2 !== undefined) {
-    report(manifestPath, "oauth2", "oauth2");
-  }
   findForbidden(manifest.permissions, manifestPath, "permissions");
   findForbidden(
     manifest.optional_permissions,

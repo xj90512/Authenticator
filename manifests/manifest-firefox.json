@@ -7,11 +7,15 @@
   "description": "__MSG_extDesc__",
   "browser_specific_settings": {
     "gecko": {
-      "id": "{aa04367e-4dc8-4833-87a1-43ee93ce9a42}",
+      "id": "authenticator-drive@local",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
-        "required": ["none"],
-        "optional": ["authenticationInfo"]
+        "required": [
+          "none"
+        ],
+        "optional": [
+          "authenticationInfo"
+        ]
       }
     },
     "gecko_android": {
@@ -32,7 +36,9 @@
     "default_popup": "view/popup.html"
   },
   "background": {
-    "scripts": ["js/background.js"]
+    "scripts": [
+      "js/background.js"
+    ]
   },
   "commands": {
     "_execute_action": {},
@@ -47,13 +53,24 @@
     "page": "view/options.html",
     "open_in_tab": false
   },
-  "permissions": ["activeTab", "storage", "identity", "alarms", "scripting"],
-  "optional_permissions": ["clipboardWrite"],
+  "permissions": [
+    "activeTab",
+    "storage",
+    "identity",
+    "alarms",
+    "scripting"
+  ],
+  "optional_permissions": [
+    "clipboardWrite"
+  ],
   "host_permissions": [
-    "https://www.google.com/",
-    "https://*.dropboxapi.com/*"
+    "https://www.google.com/"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; font-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src https://www.google.com/ https://*.dropboxapi.com; default-src 'none'"
-  }
+    "extension_pages": "script-src 'self'; font-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src https://www.google.com/ 'self' https://www.googleapis.com https://oauth2.googleapis.com; default-src 'none'"
+  },
+  "optional_host_permissions": [
+    "https://www.googleapis.com/*",
+    "https://oauth2.googleapis.com/*"
+  ]
 }

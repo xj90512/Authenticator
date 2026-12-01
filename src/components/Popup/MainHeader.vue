@@ -61,9 +61,7 @@
         v-bind:style="{
           left: !!defaultEncryption ? '70px' : '45px',
         }"
-        v-show="
-          (dropboxToken || driveToken || oneDriveToken) && !style.isEditing
-        "
+        v-show="driveConnected && !style.isEditing"
       >
         <IconSync />
       </div>
@@ -125,11 +123,7 @@ import { isFirefox } from "../../browser";
 const computedPrototype = [
   mapPiniaState(useStyleStore, ["style"]),
   mapPiniaState(useAccountsStore, ["defaultEncryption"]),
-  mapPiniaState(useBackupStore, [
-    "driveToken",
-    "dropboxToken",
-    "oneDriveToken",
-  ]),
+  mapPiniaState(useBackupStore, ["driveConnected"]),
 ];
 
 let computed = {};

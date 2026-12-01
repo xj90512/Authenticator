@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator создаёт коды двухфакторной аутентификации (2FA), с зашифрованным резервным копированием в облако, автозаполнением по сайту и рекомендациями по безопасности.",
+    "message": "Authenticator создаёт коды двухфакторной аутентификации (2FA), с зашифрованным резервным копированием в облако, автозаполнением по сайту и рекомендациями по безопасности.",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "Сбросить OTPilot"
+    "message": "Сбросить Authenticator"
   },
   "delete_all_warning": {
-    "message": "Это удалит все ваши данные и полностью сбросит OTPilot. Вы не сможете восстановить какие-либо удалённые данные! Вам следует сохранить резервную копию перед сбросом OTPilot."
+    "message": "Это удалит все ваши данные и полностью сбросит Authenticator. Вы не сможете восстановить какие-либо удалённые данные! Вам следует сохранить резервную копию перед сбросом Authenticator."
   },
   "security_warning": {
     "message": "Этот пароль будет использоваться для шифрования ваших учётных записей. Никто не может помочь вам, если вы забыли пароль.",
@@ -281,10 +287,6 @@
     "message": "Показать все записи",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Предупреждение: резервные копии не зашифрованы. Используйте их на свой страх и риск.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Для импорта резервных копий необходимо указать правильный пароль.",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "Редактировать",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Резервное копирование вручную",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "Автозаполнение",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "Отсканируйте этот код с помощью OTPilot на другом устройстве, чтобы перенести эту учётную запись — данные никогда не покидают ваши устройства.",
+    "message": "Отсканируйте этот код с помощью Authenticator на другом устройстве, чтобы перенести эту учётную запись — данные никогда не покидают ваши устройства.",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "Войти (бизнес)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "Почему для бизнес-аккаунтов требуется больше разрешений?"
-  },
   "log_out": {
     "message": "Выйти",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "При подключении к вашей учётной записи $SERVICE$ произошла ошибка. Пожалуйста, войдите снова.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "Предоставляет доступ только на запись в буфер обмена, чтобы копировать коды при нажатии на учётную запись."
   },
   "permission_context_menus": {
-    "message": "Добавляет OTPilot в контекстное меню."
+    "message": "Добавляет Authenticator в контекстное меню."
   },
   "permission_sync_clock": {
     "message": "Позволяет синхронизировать часы с Google."
   },
-  "permission_dropbox": {
-    "message": "Позволяет делать резервную копию в Dropbox."
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Сначала необходимо отключить резервное копирование в Dropbox."
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "Неизвестное разрешение. Если вы видите это сообщение, отправьте отчёт об ошибке."

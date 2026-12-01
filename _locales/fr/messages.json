@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator génère des codes d'authentification à deux facteurs (2FA), avec sauvegarde chiffrée dans le cloud, remplissage automatique associé au site et conseils de sécurité.",
+    "message": "Authenticator génère des codes d'authentification à deux facteurs (2FA), avec sauvegarde chiffrée dans le cloud, remplissage automatique associé au site et conseils de sécurité.",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "Réinitialiser OTPilot"
+    "message": "Réinitialiser Authenticator"
   },
   "delete_all_warning": {
-    "message": "Cela supprimera toutes vos données et réinitialisera complètement OTPilot. Vous ne serez pas en mesure de récupérer des données supprimées ! Vous devriez envisager d'enregistrer une sauvegarde avant de réinitialiser OTPilot."
+    "message": "Cela supprimera toutes vos données et réinitialisera complètement Authenticator. Vous ne serez pas en mesure de récupérer des données supprimées ! Vous devriez envisager d'enregistrer une sauvegarde avant de réinitialiser Authenticator."
   },
   "security_warning": {
     "message": "Ce mot de passe sera utilisé pour chiffrer vos comptes. Personne ne peut vous aider si vous oubliez le mot de passe.",
@@ -281,10 +287,6 @@
     "message": "Afficher toutes les entrées",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Attention : les sauvegardes ne sont pas chiffrées. Utilisez-les à vos propres risques.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Vous devez fournir le mot de passe correct pour importer une sauvegarde.",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "Modifier",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Sauvegarde manuelle",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "Utiliser le remplissage automatique",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "Scannez ce code avec OTPilot sur un autre appareil pour transférer ce compte — il ne quitte jamais vos appareils.",
+    "message": "Scannez ce code avec Authenticator sur un autre appareil pour transférer ce compte — il ne quitte jamais vos appareils.",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "Se connecter (professionnel)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "Pourquoi les comptes professionnels requièrent-ils plus d'autorisations ?"
-  },
   "log_out": {
     "message": "Déconnexion",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "Il y a eu un problème de connexion à votre compte $SERVICE$, veuillez vous connecter à nouveau.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "Donne un accès en écriture seule au presse-papiers pour copier des codes dans le presse-papiers lorsque vous cliquez sur le compte."
   },
   "permission_context_menus": {
-    "message": "Ajoute OTPilot au menu contextuel."
+    "message": "Ajoute Authenticator au menu contextuel."
   },
   "permission_sync_clock": {
     "message": "Permet la synchronisation de l'horloge avec Google."
   },
-  "permission_dropbox": {
-    "message": "Permet la sauvegarde vers Dropbox."
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Vous devez d'abord désactiver la sauvegarde Dropbox."
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "Autorisation inconnue. Si vous voyez ce message, veuillez envoyer un rapport de bug."

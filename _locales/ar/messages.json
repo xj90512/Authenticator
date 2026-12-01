@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "يُنشئ OTPilot Authenticator رموز المصادقة الثنائية (2FA)، مع نسخ احتياطي سحابي مشفّر، وتعبئة تلقائية مرتبطة بالموقع، ونصائح أمنية.",
+    "message": "يُنشئ Authenticator رموز المصادقة الثنائية (2FA)، مع نسخ احتياطي سحابي مشفّر، وتعبئة تلقائية مرتبطة بالموقع، ونصائح أمنية.",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "إعادة تعيين OTPilot"
+    "message": "إعادة تعيين Authenticator"
   },
   "delete_all_warning": {
-    "message": "سيؤدي هذا إلى حذف جميع بياناتك وإعادة تعيين OTPilot بالكامل. لن تتمكن من استعادة أي بيانات محذوفة! يجب مراعاة حفظ نسخة احتياطية قبل إعادة تعيين OTPilot."
+    "message": "سيؤدي هذا إلى حذف جميع بياناتك وإعادة تعيين Authenticator بالكامل. لن تتمكن من استعادة أي بيانات محذوفة! يجب مراعاة حفظ نسخة احتياطية قبل إعادة تعيين Authenticator."
   },
   "security_warning": {
     "message": "ستُستخدم كلمة المرور هذه لتشفير حساباتك. لن يتمكن أحد من مساعدتك إذا نسيت كلمة المرور.",
@@ -281,10 +287,6 @@
     "message": "إظهار كافة الإدخالات",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "تحذير: النسخ الاحتياطية غير مشفرة. استخدم على مسؤوليتك الخاصة.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "يجب توفير كلمة المرور الصحيحة لاستيراد النسخ الاحتياطي.",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "تحرير",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "النسخ الاحتياطي اليدوي",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "استخدام الملء التلقائي",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "امسح هذا الرمز باستخدام OTPilot على جهاز آخر لنقل هذا الحساب — فهو لا يغادر أجهزتك أبدًا.",
+    "message": "امسح هذا الرمز باستخدام Authenticator على جهاز آخر لنقل هذا الحساب — فهو لا يغادر أجهزتك أبدًا.",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "تسجيل الدخول (الأعمال التجارية)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "لماذا تتطلب حسابات الأعمال المزيد من الصلاحيات؟"
-  },
   "log_out": {
     "message": "تسجيل الخروج",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "كان هناك مشكلة الاتصال بحسابك $SERVICE$، الرجاء تسجيل الدخول مرة أخرى.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "يمنح صلاحية الكتابة فقط إلى الحافظة لنسخ الرموز إلى الحافظة عند النقر على الحساب."
   },
   "permission_context_menus": {
-    "message": "يضيف OTPilot إلى القائمة."
+    "message": "يضيف Authenticator إلى القائمة."
   },
   "permission_sync_clock": {
     "message": "يسمح بمزامنة الساعة مع جوجل."
   },
-  "permission_dropbox": {
-    "message": "يسمح بالنسخ الاحتياطي إلى Dropbox."
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "يجب عليك تعطيل النسخ الاحتياطي لـ Dropbox أولاً."
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "صلاحية غير معروفة. إذا وجدت هذه الرسالة، يرجى إرسال تقرير عن الأخطاء."

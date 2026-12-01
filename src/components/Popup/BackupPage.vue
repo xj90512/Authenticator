@@ -140,7 +140,7 @@
         {{ i18n.backup_requires_password }}
       </div>
       <div class="backup-list" v-else>
-        <div class="backup-row" v-on:click="showInfo('DropboxPage')">
+        <div class="backup-row" v-on:click="showDrive()">
           <div class="cloud-chip" style="background: oklch(0.6 0.16 245)">
             <svg viewBox="0 0 24 24" fill="#fff">
               <path
@@ -149,37 +149,14 @@
             </svg>
           </div>
           <div class="backup-row-text">
-            <div class="backup-row-title">Dropbox</div>
-            <div class="backup-row-sub" :class="{ connected: dropboxToken }">
+            <div class="backup-row-title">Google Drive</div>
+            <div class="backup-row-sub" :class="{ connected: driveConnected }">
               {{
-                dropboxToken ? i18n.backup_connected : i18n.backup_not_connected
+                driveConnected
+                  ? i18n.backup_connected
+                  : i18n.backup_not_connected
               }}
             </div>
-          </div>
-          <svg
-            class="backup-chevron"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <polyline points="9 6 15 12 9 18"></polyline>
-          </svg>
-        </div>
-
-        <div class="backup-row disabled">
-          <div class="cloud-chip" style="background: oklch(0.6 0.14 230)">
-            <svg viewBox="0 0 24 24" fill="#fff">
-              <path
-                d="M3 13a4 4 0 0 1 3.5-4 5 5 0 0 1 9.5-1 4 4 0 0 1 1 7.9V16H6a3 3 0 0 1-3-3z"
-              ></path>
-            </svg>
-          </div>
-          <div class="backup-row-text">
-            <div class="backup-row-title">OneDrive</div>
-            <div class="backup-row-sub">{{ i18n.backup_unavailable }}</div>
           </div>
           <svg
             class="backup-chevron"
@@ -241,27 +218,14 @@ export default defineComponent({
     isBackupServiceSupported: function () {
       return !isSafari;
     },
-    dropboxToken: function () {
-      return useBackupStore().dropboxToken;
-    },
-    oneDriveToken: function () {
-      return useBackupStore().oneDriveToken;
+    driveConnected: function () {
+      return useBackupStore().driveConnected;
     },
   },
   methods: {
-    showInfo(tab: string) {
-      if (tab === "DropboxPage") {
-        chrome.permissions.request(
-          { origins: ["https://*.dropboxapi.com/*"] },
-          async (granted) => {
-            if (granted) {
-              useStyleStore().showInfo();
-              useCurrentViewStore().changeView(tab);
-            }
-          },
-        );
-        return;
-      }
+    showDrive() {
+      useStyleStore().showInfo();
+      useCurrentViewStore().changeView("DrivePage");
     },
     downloadBackUpOneLineOtpAuthFile() {
       const exportData = useAccountsStore().exportData;

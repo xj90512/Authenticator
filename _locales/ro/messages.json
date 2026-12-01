@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator generează coduri de autentificare în doi pași (2FA), cu copie de siguranță criptată în cloud, autocompletare potrivită cu site-ul și recomandări de securitate.",
+    "message": "Authenticator generează coduri de autentificare în doi pași (2FA), cu copie de siguranță criptată în cloud, autocompletare potrivită cu site-ul și recomandări de securitate.",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "Resetează OTPilot"
+    "message": "Resetează Authenticator"
   },
   "delete_all_warning": {
-    "message": "Această acțiune va șterge toate datele și va reseta complet OTPilot. Nu veți putea recupera datele șterse! Ar fi bine să salvați o copie de siguranță înainte de a reseta OTPilot."
+    "message": "Această acțiune va șterge toate datele și va reseta complet Authenticator. Nu veți putea recupera datele șterse! Ar fi bine să salvați o copie de siguranță înainte de a reseta Authenticator."
   },
   "security_warning": {
     "message": "Această parolă va fi utilizată pentru criptarea conturilor tale. Dacă uiți această parolă, datele nu pot fi recuperate.",
@@ -281,10 +287,6 @@
     "message": "Arată tot",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Avertisment: copiile de siguranță nu sunt criptate. Le folosești pe riscul propriu.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "Trebuie să folosești parola corectă ca să imporți copiile de siguranță.",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "Modifică",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Copie de siguranță manuală",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "Folosește autocompletarea",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "Scanează acest cod cu OTPilot pe alt dispozitiv pentru a transfera acest cont — nu părăsește niciodată dispozitivele tale.",
+    "message": "Scanează acest cod cu Authenticator pe alt dispozitiv pentru a transfera acest cont — nu părăsește niciodată dispozitivele tale.",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "Autentificare (firmă)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "De ce conturile de firmă necesită mai multe permisiuni?"
-  },
   "log_out": {
     "message": "Ieșire din cont",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "Conectarea la $SERVICE$ a eșuat, te rugăm să te autentifici din nou.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "Oferă acces doar la scriere în clipboard pentru a copia coduri în clipboard atunci când faceți clic pe cont."
   },
   "permission_context_menus": {
-    "message": "Adaugă OTPilot la meniul contextual."
+    "message": "Adaugă Authenticator la meniul contextual."
   },
   "permission_sync_clock": {
     "message": "Permite sincronizarea ceasului cu Google."
   },
-  "permission_dropbox": {
-    "message": "Permite realizarea copiilor de siguranță pe Dropbox."
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Trebuie mai întâi să dezactivezi backup-ul pe Dropbox."
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "Permisiune necunoscută. Dacă vezi acest mesaj, te rugăm să trimiți un raport de eroare."

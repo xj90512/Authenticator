@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator एन्क्रिप्टेड क्लाउड बैकअप, होस्ट-आधारित स्वतः भरण और सुरक्षा सलाह के साथ टू-फैक्टर (2FA) कोड जेनरेट करता है।",
+    "message": "Authenticator एन्क्रिप्टेड क्लाउड बैकअप, होस्ट-आधारित स्वतः भरण और सुरक्षा सलाह के साथ टू-फैक्टर (2FA) कोड जेनरेट करता है।",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "OTPilot रीसेट करें"
+    "message": "Authenticator रीसेट करें"
   },
   "delete_all_warning": {
-    "message": "यह आपके सभी डेटा को हटा देगा और OTPilot को पूरी तरह से रीसेट कर देगा। आप किसी भी हटाए गए डेटा को पुनर्प्राप्त नहीं कर पाएंगे! OTPilot को रीसेट करने से पहले आपको एक बैकअप सहेजने पर विचार करना चाहिए।"
+    "message": "यह आपके सभी डेटा को हटा देगा और Authenticator को पूरी तरह से रीसेट कर देगा। आप किसी भी हटाए गए डेटा को पुनर्प्राप्त नहीं कर पाएंगे! Authenticator को रीसेट करने से पहले आपको एक बैकअप सहेजने पर विचार करना चाहिए।"
   },
   "security_warning": {
     "message": "इस पासवर्ड का उपयोग आपके खातों को एन्क्रिप्ट करने के लिए किया जाएगा। अगर आप पासवर्ड भूल जाते हैं तो कोई आपकी मदद नहीं कर सकता।",
@@ -281,10 +287,6 @@
     "message": "सभी प्रविष्टियाँ दिखाएँ",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "चेतावनी: बैकअप अनएन्क्रिप्टेड हैं। अपने जोखिम पर इस्तेमाल करें।",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "बैकअप आयात करने के लिए आपको सही पासवर्ड प्रदान करना होगा।",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "संपादित करें",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "मैनुअल बैकअप",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "स्वतः भरण का उपयोग करें",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "इस खाते को दूसरे डिवाइस पर ले जाने के लिए वहां OTPilot से इस कोड को स्कैन करें — यह आपके डिवाइस से कभी बाहर नहीं जाता।",
+    "message": "इस खाते को दूसरे डिवाइस पर ले जाने के लिए वहां Authenticator से इस कोड को स्कैन करें — यह आपके डिवाइस से कभी बाहर नहीं जाता।",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "साइन इन करें (व्यवसाय)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "व्यावसायिक खातों को अधिक अनुमतियों की आवश्यकता क्यों होती है?"
-  },
   "log_out": {
     "message": "लॉगआउट",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "आपके $SERVICE$ खाते से कनेक्ट होने में एक समस्या थी, कृपया फिर से साइन इन करें।",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "जब आप खाते पर क्लिक करते हैं तो कोड को क्लिपबोर्ड पर कॉपी करने के लिए क्लिपबोर्ड पर केवल-लिखने की पहुंच प्रदान करता है।"
   },
   "permission_context_menus": {
-    "message": "संदर्भ मेनू में OTPilot जोड़ता है।"
+    "message": "संदर्भ मेनू में Authenticator जोड़ता है।"
   },
   "permission_sync_clock": {
     "message": "घड़ी को Google के साथ सिंक करने की अनुमति देता है।"
   },
-  "permission_dropbox": {
-    "message": "Dropbox बैकअप की अनुमति देता है।"
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "आपको पहले Dropbox बैकअप को अक्षम करना होगा।"
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "अज्ञात अनुमति। यदि आप यह संदेश देखते हैं, तो कृपया एक बग रिपोर्ट भेजें।"

@@ -1,10 +1,16 @@
 {
+  "drive_backup_now": {
+    "message": "Back up now"
+  },
+  "drive_oauth_unconfigured": {
+    "message": "Google Drive sign-in is not configured for this build."
+  },
   "extName": {
-    "message": "OTPilot Authenticator",
+    "message": "Authenticator",
     "description": "Extension Name."
   },
   "extShortName": {
-    "message": "OTPilot",
+    "message": "Authenticator",
     "description": "Extension Short Name."
   },
   "host": {
@@ -16,7 +22,7 @@
     "description": "Shown in the cloud backup section when no master password is set."
   },
   "extDesc": {
-    "message": "OTPilot Authenticator генерише кодове за двофакторску аутентификацију (2FA), уз шифровану резервну копију у облаку, аутоматско попуњавање усклађено с веб-сајтом и безбедносне савете.",
+    "message": "Authenticator генерише кодове за двофакторску аутентификацију (2FA), уз шифровану резервну копију у облаку, аутоматско попуњавање усклађено с веб-сајтом и безбедносне савете.",
     "description": "Extension Description."
   },
   "added": {
@@ -128,10 +134,10 @@
     "description": "Message that user is required to acknowledge before clearing all data."
   },
   "delete_all": {
-    "message": "Ресетуј OTPilot"
+    "message": "Ресетуј Authenticator"
   },
   "delete_all_warning": {
-    "message": "Ово ће обрисати све ваше податке и потпуно ресетовати OTPilot. Нећете моћи да повратите обрисане податке! Размислите о чувању резервне копије пре ресетовања OTPilot-а."
+    "message": "Ово ће обрисати све ваше податке и потпуно ресетовати Authenticator. Нећете моћи да повратите обрисане податке! Размислите о чувању резервне копије пре ресетовања Authenticator-а."
   },
   "security_warning": {
     "message": "Ова лозинка ће се користити за шифровање ваших налога. Нико вам неће моћи помоћи ако је заборавите.",
@@ -281,10 +287,6 @@
     "message": "Покажи све уносе",
     "description": "Show all entries."
   },
-  "dropbox_risk": {
-    "message": "Упозорење: резервне копије нису шифроване. Користите на сопствену одговорност.",
-    "description": "Backup risk warning."
-  },
   "import_error_password": {
     "message": "За увоз резервних копија морате унети тачну лозинку.",
     "description": "Error password warning when import backups."
@@ -319,10 +321,6 @@
   "edit": {
     "message": "Измени",
     "description": "Edit"
-  },
-  "manual_dropbox": {
-    "message": "Ручна резервна копија",
-    "description": "Manual backup"
   },
   "use_autofill": {
     "message": "Користите аутоматско попуњавање",
@@ -369,7 +367,7 @@
     "description": "QR sheet caption title"
   },
   "qr_transfer_desc": {
-    "message": "Скенирајте овај код помоћу OTPilot-а на другом уређају да бисте пренели овај налог — никада не напушта ваше уређаје.",
+    "message": "Скенирајте овај код помоћу Authenticator-а на другом уређају да бисте пренели овај налог — никада не напушта ваше уређаје.",
     "description": "QR sheet caption body"
   },
   "backup_on_device": {
@@ -460,16 +458,13 @@
     "message": "Пријавите се (пословни налог)",
     "description": "Sign in to 3rd party storage services"
   },
-  "onedrive_business_perms": {
-    "message": "Зашто пословни налози захтевају више дозвола?"
-  },
   "log_out": {
     "message": "Одјавите се",
     "description": "Sign out of 3rd party storage services"
   },
   "token_revoked": {
     "message": "Дошло је до проблема при повезивању са вашим $SERVICE$ налогом. Молимо пријавите се поново.",
-    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive' or 'Dropbox')",
+    "description": "Error authenticating to backup service. $SERVICE$ will be replaced with a proper noun (E.g.: 'Google Drive')",
     "placeholders": {
       "service": {
         "content": "$1",
@@ -597,16 +592,16 @@
     "message": "Даје приступ само за упис у клипборд, ради копирања кода приликом клика на налог."
   },
   "permission_context_menus": {
-    "message": "Додаје OTPilot у контекстни мени."
+    "message": "Додаје Authenticator у контекстни мени."
   },
   "permission_sync_clock": {
     "message": "Омогућава синхронизацију часовника са Google-ом."
   },
-  "permission_dropbox": {
-    "message": "Омогућава резервну копију на Dropbox-у."
+  "permission_drive": {
+    "message": "Allows encrypted backups to Google Drive."
   },
-  "permission_dropbox_cannot_revoke": {
-    "message": "Прво морате онемогућити резервну копију на Dropbox-у."
+  "permission_drive_cannot_revoke": {
+    "message": "Disconnect Google Drive before removing this permission."
   },
   "permission_unknown_permission": {
     "message": "Непозната дозвола. Ако видите ову поруку, молимо пошаљите извештај о грешци."

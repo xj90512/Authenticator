@@ -15,7 +15,7 @@ import { useCurrentViewStore } from "./store/CurrentView";
 import { useMenuStore } from "./store/Menu";
 import { useNotificationStore } from "./store/Notification";
 import { useAdvisorStore } from "./store/Advisor";
-import { Dropbox } from "./models/backup";
+import { Drive } from "./models/backup";
 import { Encryption } from "./models/encryption";
 import { syncTimeWithGoogle } from "./syncTime";
 import { StorageLocation, UserSettings } from "./models/settings";
@@ -220,49 +220,23 @@ async function runScheduledBackup(
   }
   const backupStore = useBackupStore();
   const notificationStore = useNotificationStore();
-  if (backupStore.dropboxToken) {
-    chrome.permissions.contains(
-      { origins: ["https://*.dropboxapi.com/*"] },
-      async (hasPermission) => {
-        if (hasPermission) {
-          try {
-            // map values are real Encryption instances; the store types them as
-            // the EncryptionInterface, so narrow for upload()'s concrete param.
-            const encryption = accountsStore.encryption.get(
-              accountsStore.defaultEncryption,
-            ) as Encryption;
-            const res = await new Dropbox(encryption).upload(encryption);
-            if (res) {
-              // we have uploaded backup to Dropbox
-              // no need to remind
-              UserSettings.items.lastRemindingBackupTime = clientTime;
-              UserSettings.commitItems();
-              return;
-            } else if (UserSettings.items.dropboxRevoked === true) {
-              notificationStore.alert(
-                chrome.i18n.getMessage("token_revoked", ["Dropbox"]),
-              );
-              UserSettings.items.dropboxRevoked = undefined;
-              UserSettings.removeItem("dropboxRevoked");
-            }
-          } catch (error) {
-            // a failed scheduled backup shouldn't be completely silent
-            console.error("Scheduled backup failed", error);
-          }
-        }
-        notificationStore.alert(instance.i18n.remind_backup);
+  if (backupStore.driveConnected) {
+    try {
+      const encryption = accountsStore.encryption.get(
+        accountsStore.defaultEncryption,
+      ) as Encryption | undefined;
+      if (await new Drive().upload(encryption)) {
+        await UserSettings.updateItems();
         UserSettings.items.lastRemindingBackupTime = clientTime;
-        UserSettings.commitItems();
-      },
-    );
+        await UserSettings.commitItems();
+        return;
+      }
+    } catch {
+      // A failed upload falls back to the local backup reminder.
+    }
   }
-  if (
-    !backupStore.driveToken &&
-    !backupStore.dropboxToken &&
-    !backupStore.oneDriveToken
-  ) {
-    notificationStore.alert(instance.i18n.remind_backup);
-    UserSettings.items.lastRemindingBackupTime = clientTime;
-    UserSettings.commitItems();
-  }
+  notificationStore.alert(instance.i18n.remind_backup);
+  await UserSettings.updateItems();
+  UserSettings.items.lastRemindingBackupTime = clientTime;
+  await UserSettings.commitItems();
 }
