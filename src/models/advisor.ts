@@ -10,7 +10,6 @@ export class AdvisorInsight implements AdvisorInsightInterface {
   levelText: string;
   description: string;
   link: string | undefined;
-  validation: () => Promise<boolean>;
 
   constructor(insight: AdvisorInsightInterface) {
     this.id = insight.id;
@@ -18,6 +17,5 @@ export class AdvisorInsight implements AdvisorInsightInterface {
     this.levelText = chrome.i18n.getMessage(insight.level);
     this.description = insight.description;
     this.link = insight.link;
-    this.validation = insight.validation;
   }
 }

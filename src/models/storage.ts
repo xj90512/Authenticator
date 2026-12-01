@@ -497,13 +497,9 @@ export class EntryStorage {
     }
   }
 
-  static async hasEncryptionKey(): Promise<boolean> {
-    const keys = await BrowserStorage.getKeys();
-    if (isOldKey(keys)) {
-      return true;
-    } else {
-      return keys.length !== 0;
-    }
+  static async hasEncryptionKey(keys?: OldKey | Key[]): Promise<boolean> {
+    const storedKeys = keys ?? (await BrowserStorage.getKeys());
+    return isOldKey(storedKeys) || storedKeys.length > 0;
   }
 
   static async getExport(
@@ -951,35 +947,40 @@ export class EntryStorage {
   }
 }
 
+interface ManagedPolicy {
+  disableBackup?: boolean;
+  disableExport?: boolean;
+  enforcePassword?: boolean;
+  enforceAutolock?: number;
+  storageArea?: StorageLocation;
+  passwordPolicy?: string;
+  passwordPolicyHint?: string;
+}
+
 export class ManagedStorage {
-  static get<T>(key: string): T | undefined;
-  static get<T>(key: string, defaultValue: T): T;
-  static get<T>(key: string, defaultValue?: T) {
-    const managedStoragePromise = new Promise(
-      (resolve: (result: T | undefined) => void) => {
-        if (chrome.storage.managed) {
-          chrome.storage.managed.get((data: { [key: string]: unknown }) => {
-            if (chrome.runtime.lastError) {
-              return resolve(defaultValue);
-            }
-            if (data) {
-              if (data[key]) {
-                return resolve(data[key] as T);
-              }
-            }
-            return resolve(defaultValue);
-          });
-        } else {
-          // no available in Safari
-          resolve(defaultValue);
-        }
-      },
-    );
-
-    const timeoutPromise = new Promise((resolve) => {
-      setTimeout(() => resolve(defaultValue), 10);
+  // The popup can render with defaults at the deadline and still apply a
+  // policy that arrives later. A plain get() only observes the first result.
+  static async getAll(
+    onPolicy?: (policy: ManagedPolicy) => void,
+  ): Promise<ManagedPolicy> {
+    return new Promise((resolve) => {
+      function publish(policy: ManagedPolicy) {
+        onPolicy?.(policy);
+        resolve(policy);
+      }
+      if (!chrome.storage.managed) return publish({});
+      const timeout = setTimeout(() => publish({}), 10);
+      chrome.storage.managed.get((data) => {
+        clearTimeout(timeout);
+        publish(chrome.runtime.lastError ? {} : data || {});
+      });
     });
+  }
 
-    return Promise.race([managedStoragePromise, timeoutPromise]);
+  static get<T>(key: keyof ManagedPolicy): Promise<T | undefined>;
+  static get<T>(key: keyof ManagedPolicy, defaultValue: T): Promise<T>;
+  static async get<T>(key: keyof ManagedPolicy, defaultValue?: T) {
+    const policy = await this.getAll();
+    return (policy[key] as T) || defaultValue;
   }
 }

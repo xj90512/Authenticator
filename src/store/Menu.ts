@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
-import { UserSettings } from "../models/settings";
+import { UserSettings, type UserSettingsData } from "../models/settings";
 import { ManagedStorage } from "../models/storage";
 
 // Map any stored theme (incl. the retired normal/simple/flat) to a current one.
@@ -37,35 +37,38 @@ export const useMenuStore = defineStore("menu", () => {
   const backupDisabled = ref(false);
   const exportDisabled = ref(false);
   const enforcePassword = ref(false);
-  const enforceAutolock = ref(false);
+  const enforceAutolock = ref<number | false>(false);
   const storageArea = ref<"sync" | "local" | undefined>(undefined);
   const passwordPolicy = ref<string | undefined>(undefined);
   const passwordPolicyHint = ref<string | undefined>(undefined);
+  let latestInit = 0;
 
   // Populates state from UserSettings/ManagedStorage; the caller must await
   // this before the popup mounts so components never observe the pre-init
   // defaults above.
-  async function init() {
-    await UserSettings.updateItems();
-
-    zoom.value = Number(UserSettings.items.zoom) || 100;
-    useAutofill.value = UserSettings.items.autofill === true;
-    smartFilter.value = UserSettings.items.smartFilter !== false;
-    enableContextMenu.value = UserSettings.items.enableContextMenu === true;
-    theme.value = normalizeTheme(UserSettings.items.theme);
-    onboardingComplete.value = UserSettings.items.onboardingComplete === true;
-    autolock.value = Number(UserSettings.items.autolock ?? 30);
-    backupDisabled.value = await ManagedStorage.get("disableBackup", false);
-    exportDisabled.value = await ManagedStorage.get("disableExport", false);
-    enforcePassword.value = await ManagedStorage.get("enforcePassword", false);
-    enforceAutolock.value = await ManagedStorage.get("enforceAutolock", false);
-    storageArea.value = await ManagedStorage.get<"sync" | "local">(
-      "storageArea",
-    );
-    passwordPolicy.value = await ManagedStorage.get<string>("passwordPolicy");
-    passwordPolicyHint.value =
-      await ManagedStorage.get<string>("passwordPolicyHint");
-
+  async function init(settings?: Readonly<UserSettingsData>) {
+    const request = ++latestInit;
+    const [items] = await Promise.all([
+      settings ?? UserSettings.updateItems(),
+      ManagedStorage.getAll((policy) => {
+        if (request !== latestInit) return;
+        backupDisabled.value = policy.disableBackup || false;
+        exportDisabled.value = policy.disableExport || false;
+        enforcePassword.value = policy.enforcePassword || false;
+        enforceAutolock.value = policy.enforceAutolock || false;
+        storageArea.value = policy.storageArea || undefined;
+        passwordPolicy.value = policy.passwordPolicy || undefined;
+        passwordPolicyHint.value = policy.passwordPolicyHint || undefined;
+      }),
+    ]);
+    if (request !== latestInit) return;
+    zoom.value = Number(items.zoom) || 100;
+    useAutofill.value = items.autofill === true;
+    smartFilter.value = items.smartFilter !== false;
+    enableContextMenu.value = items.enableContextMenu === true;
+    theme.value = normalizeTheme(items.theme);
+    onboardingComplete.value = items.onboardingComplete === true;
+    autolock.value = Number(items.autolock ?? 30);
     resize(zoom.value);
   }
 

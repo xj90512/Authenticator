@@ -93,7 +93,10 @@ export const useAccountsStore = defineStore("accounts", () => {
   // Populates async state from storage; the caller must await this before the
   // popup mounts so components never observe the pre-init defaults above.
   async function init() {
-    const cachedKeyInfo = await getCachedKeyInfo();
+    const [cachedKeyInfo, storedKeys] = await Promise.all([
+      getCachedKeyInfo(),
+      BrowserStorage.getKeys(),
+    ]);
     if (cachedKeyInfo.cachedKeyId) {
       encryption.value.set(
         cachedKeyInfo.cachedKeyId as string,
@@ -104,7 +107,8 @@ export const useAccountsStore = defineStore("accounts", () => {
       );
     }
 
-    shouldShowPassphrase.value = await EntryStorage.hasEncryptionKey();
+    shouldShowPassphrase.value =
+      await EntryStorage.hasEncryptionKey(storedKeys);
     const initialEntries = shouldShowPassphrase.value ? [] : await getEntries();
     entries.value = initialEntries;
     defaultEncryption.value = (cachedKeyInfo.cachedKeyId as string) || "";
@@ -114,7 +118,7 @@ export const useAccountsStore = defineStore("accounts", () => {
     siteName.value = await getSiteName();
     exportData.value = await getTypedExport(initialEntries);
     exportEncData.value = await getEncryptedExport(initialEntries);
-    keys.value = await BrowserStorage.getKeys();
+    keys.value = storedKeys;
   }
 
   // --- getters

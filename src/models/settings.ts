@@ -3,7 +3,7 @@ export enum StorageLocation {
   Local = "local",
 }
 
-interface UserSettingsData {
+export interface UserSettingsData {
   // local settings
   driveConnected?: boolean;
   driveFolder?: string;
@@ -46,6 +46,7 @@ export class UserSettings {
 
   static async updateItems() {
     UserSettings.items = await UserSettings.getAllItems();
+    return UserSettings.items;
   }
 
   static async convertFromLocalStorage(

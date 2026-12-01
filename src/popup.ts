@@ -33,7 +33,6 @@ async function migrateLocalStorageToBrowserStorage() {
 async function init() {
   reloadOnLock();
   await migrateLocalStorageToBrowserStorage();
-  await UserSettings.updateItems();
 
   // Pinia (Wave 1: style/currentView/qr; Wave 2: backup/advisor/menu/
   // notification/permissions; Wave 3: accounts migrated off Vuex — Vuex is
@@ -50,18 +49,18 @@ async function init() {
   const notificationStore = useNotificationStore();
   const advisorStore = useAdvisorStore();
 
-  // Accounts loads its async state (cached key, entries, exports) from storage;
-  // await it first — the old Vuex build awaited new Accounts().getModule()
-  // before the other modules, and mount() must never see the pre-init defaults.
-  await accountsStore.init();
-
-  // Backup/Menu/Advisor read UserSettings/ManagedStorage asynchronously
-  // (the old Vuex modules did the same via async getModule()). Await them
-  // here, in the same order the old `modules: {...}` object literal awaited
-  // them, so mount() never observes the pre-init defaults.
-  await advisorStore.init();
-  await backupStore.init();
-  await menuStore.init();
+  // Accounts resolves the storage area and lock state before other stores
+  // consume this popup's settings. Loading the locale file is independent.
+  const [, messages] = await Promise.all([
+    accountsStore.init(),
+    loadI18nMessages(),
+  ]);
+  const settings = UserSettings.items;
+  await Promise.all([
+    advisorStore.init(settings, accountsStore.shouldShowPassphrase),
+    backupStore.init(settings),
+    menuStore.init(settings),
+  ]);
 
   // Render
   const app = createApp({
@@ -77,7 +76,7 @@ async function init() {
 
   app.use(pinia);
   // Add globals
-  app.config.globalProperties.i18n = await loadI18nMessages();
+  app.config.globalProperties.i18n = messages;
   // Load common components globally
   for (const component of CommonComponents) {
     app.component(component.name, component.component);
