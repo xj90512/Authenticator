@@ -208,6 +208,12 @@
     "message": "Oparte na czasie",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Wartość licznika dla następnego kodu"
+  },
+  "invalid_hotp_counter": {
+    "message": "Wpisz liczbę całkowitą od 0 do 9007199254740990 jako wartość licznika HOTP."
+  },
   "based_on_counter": {
     "message": "Oparte na liczniku",
     "description": "Counter Based"

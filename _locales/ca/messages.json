@@ -208,6 +208,12 @@
     "message": "Basat en el temps",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Comptador per al codi següent"
+  },
+  "invalid_hotp_counter": {
+    "message": "Introduïu un nombre enter entre 0 i 9007199254740990 per al comptador HOTP."
+  },
   "based_on_counter": {
     "message": "Basat en un comptador",
     "description": "Counter Based"

@@ -208,6 +208,12 @@
     "message": "TOTP",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "下一組驗證碼的計數值"
+  },
+  "invalid_hotp_counter": {
+    "message": "請輸入 0 到 9007199254740990 之間的整數作為下一組驗證碼的計數值。"
+  },
   "based_on_counter": {
     "message": "HOTP",
     "description": "Counter Based"

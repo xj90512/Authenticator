@@ -208,6 +208,12 @@
     "message": "Idő alapú",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "A következő kód számlálóértéke"
+  },
+  "invalid_hotp_counter": {
+    "message": "A HOTP-számlálóhoz 0 és 9007199254740990 közötti egész számot adjon meg."
+  },
   "based_on_counter": {
     "message": "Számláló alapú",
     "description": "Counter Based"

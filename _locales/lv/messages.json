@@ -208,6 +208,12 @@
     "message": "Laika balstīts",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Skaitītāja vērtība nākamajam kodam"
+  },
+  "invalid_hotp_counter": {
+    "message": "Kā HOTP skaitītāja vērtību ievadiet veselu skaitli no 0 līdz 9007199254740990."
+  },
   "based_on_counter": {
     "message": "Skaitītāja balstīts",
     "description": "Counter Based"

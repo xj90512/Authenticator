@@ -14,7 +14,7 @@ import {
 } from "../models/backup";
 import { useBackupStore } from "./Backup";
 import { legacyDecryptToHex } from "../models/legacy-decrypt";
-import { OTPType, OTPAlgorithm } from "../models/otp";
+import { OTPEntry, OTPType, OTPAlgorithm } from "../models/otp";
 import { useCurrentViewStore } from "./CurrentView";
 import { useStyleStore } from "./Style";
 import { useMenuStore } from "./Menu";
@@ -291,12 +291,35 @@ export const useAccountsStore = defineStore("accounts", () => {
     payload.entry[payload.field] = payload.value;
   }
 
-  // in-memory part of OTPEntry.next(); persistence (entry.update()) stays
-  // in the caller since this only touches in-memory state
-  function advanceHotpCounter(entry: OTPEntryInterface) {
-    entry.generate();
-    if (entry.secret !== null) {
-      entry.counter++;
+  async function updateHotpCounter(entry: OTPEntry, counter?: number) {
+    // Prepare the next state and both backup formats before changing the live
+    // entry. Its encryption object must survive the copy for encrypted vaults.
+    const next: OTPEntry = Object.assign(
+      Object.create(OTPEntry.prototype),
+      entry,
+    );
+    if (counter === undefined) {
+      next.generate();
+      next.counter++;
+    } else {
+      next.counter = counter;
+      next.code = "•".repeat(next.digits);
+    }
+    const [plain, encrypted] = await Promise.all([
+      getTypedExport([next]),
+      getEncryptedExport([next]),
+    ]);
+    if (!plain[next.hash] || encrypted instanceof Error) {
+      throw new Error("Could not prepare HOTP backup");
+    }
+    await next.update();
+    entry.counter = next.counter;
+    entry.code = next.code;
+    exportData.value[next.hash] = plain[next.hash];
+    if (encrypted[next.hash]) {
+      exportEncData.value[next.hash] = encrypted[next.hash];
+    } else {
+      delete exportEncData.value[next.hash];
     }
   }
 
@@ -791,7 +814,7 @@ export const useAccountsStore = defineStore("accounts", () => {
     pinEntry,
     resyncSector,
     setEntryField,
-    advanceHotpCounter,
+    updateHotpCounter,
     deleteCode,
     addCode,
     applyPassphrase,

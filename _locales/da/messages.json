@@ -208,6 +208,12 @@
     "message": "Tidsbaseret",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Tællerværdi for næste kode"
+  },
+  "invalid_hotp_counter": {
+    "message": "Angiv et heltal fra 0 til 9007199254740990 for HOTP-tælleren."
+  },
   "based_on_counter": {
     "message": "Tællebaseret",
     "description": "Counter Based"

@@ -204,6 +204,12 @@
     "message": "Time Based",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Counter for next code"
+  },
+  "invalid_hotp_counter": {
+    "message": "Enter a whole number from 0 to 9007199254740990 for the next HOTP counter."
+  },
   "based_on_counter": {
     "message": "Counter Based",
     "description": "Counter Based"

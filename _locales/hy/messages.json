@@ -208,6 +208,12 @@
     "message": "Ըստ Ժամի",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Հաջորդ կոդի հաշվիչի արժեքը"
+  },
+  "invalid_hotp_counter": {
+    "message": "HOTP հաշվիչի համար մուտքագրեք ամբողջ թիվ՝ 0-ից մինչև 9007199254740990։"
+  },
   "based_on_counter": {
     "message": "Ըստ Հաշվիչի",
     "description": "Counter Based"

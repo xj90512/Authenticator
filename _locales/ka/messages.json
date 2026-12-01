@@ -208,6 +208,12 @@
     "message": "დროზე დაფუძნებული",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "მრიცხველის მნიშვნელობა შემდეგი კოდისთვის"
+  },
+  "invalid_hotp_counter": {
+    "message": "HOTP მრიცხველისთვის შეიყვანეთ მთელი რიცხვი 0-დან 9007199254740990-მდე."
+  },
   "based_on_counter": {
     "message": "მრიცხველზე დაფუძნებული",
     "description": "Counter Based"

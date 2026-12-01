@@ -208,6 +208,12 @@
     "message": "На підставі часу",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Значення лічильника для наступного коду"
+  },
+  "invalid_hotp_counter": {
+    "message": "Введіть ціле число від 0 до 9007199254740990 для лічильника HOTP."
+  },
   "based_on_counter": {
     "message": "На підставі лічильника",
     "description": "Counter Based"

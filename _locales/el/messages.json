@@ -208,6 +208,12 @@
     "message": "Βάσει χρόνου",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Τιμή μετρητή για τον επόμενο κωδικό"
+  },
+  "invalid_hotp_counter": {
+    "message": "Εισαγάγετε έναν ακέραιο από 0 έως 9007199254740990 για τον μετρητή HOTP."
+  },
   "based_on_counter": {
     "message": "Με μετρητή",
     "description": "Counter Based"

@@ -208,6 +208,12 @@
     "message": "Tidsbaserad",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Räknarvärde för nästa kod"
+  },
+  "invalid_hotp_counter": {
+    "message": "Ange ett heltal från 0 till 9007199254740990 för HOTP-räknaren."
+  },
   "based_on_counter": {
     "message": "Räknarbaserad",
     "description": "Counter Based"

@@ -208,6 +208,12 @@
     "message": "Zeitbasiert",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Zählerstand für den nächsten Code"
+  },
+  "invalid_hotp_counter": {
+    "message": "Gib für den HOTP-Zähler eine ganze Zahl zwischen 0 und 9007199254740990 ein."
+  },
   "based_on_counter": {
     "message": "Zählerbasiert",
     "description": "Counter Based"

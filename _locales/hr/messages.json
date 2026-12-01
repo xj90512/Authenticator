@@ -208,6 +208,12 @@
     "message": "Na osnovi vremena",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Vrijednost brojača za sljedeći kod"
+  },
+  "invalid_hotp_counter": {
+    "message": "Za HOTP brojač unesite cijeli broj od 0 do 9007199254740990."
+  },
   "based_on_counter": {
     "message": "Na osnovi brojača",
     "description": "Counter Based"

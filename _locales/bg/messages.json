@@ -208,6 +208,12 @@
     "message": "Базирано на време",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Стойност на брояча за следващия код"
+  },
+  "invalid_hotp_counter": {
+    "message": "Въведете цяло число от 0 до 9007199254740990 за брояча на HOTP."
+  },
   "based_on_counter": {
     "message": "Базирано на брояч",
     "description": "Counter Based"

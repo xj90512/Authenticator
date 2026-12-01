@@ -208,6 +208,12 @@
     "message": "Na základě času",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Počítadlo pro příští kód"
+  },
+  "invalid_hotp_counter": {
+    "message": "Pro počítadlo HOTP zadejte celé číslo od 0 do 9007199254740990."
+  },
   "based_on_counter": {
     "message": "Na základě počítadla",
     "description": "Counter Based"

@@ -208,6 +208,12 @@
     "message": "基于时间",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "下次生成验证码的计数值"
+  },
+  "invalid_hotp_counter": {
+    "message": "请输入 0 到 9007199254740990 之间的整数作为下次生成验证码的计数值。"
+  },
   "based_on_counter": {
     "message": "基于计数器",
     "description": "Counter Based"

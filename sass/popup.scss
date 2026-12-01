@@ -463,6 +463,11 @@ svg {
       font-size: 12px;
       color: var(--text-dim);
     }
+
+    &.issuerEdit-counter {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
   }
 
   // Right-side actions (QR / HOTP refresh always visible; pin on hover)

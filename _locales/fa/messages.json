@@ -208,6 +208,12 @@
     "message": "مبتنی بر زمان",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "مقدار شمارنده برای کد بعدی"
+  },
+  "invalid_hotp_counter": {
+    "message": "برای شمارندهٔ HOTP یک عدد صحیح بین 0 و 9007199254740990 وارد کنید."
+  },
   "based_on_counter": {
     "message": "مبتنی بر شمارنده",
     "description": "Counter Based"

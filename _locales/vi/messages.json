@@ -208,6 +208,12 @@
     "message": "Theo thời gian",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Giá trị bộ đếm cho mã tiếp theo"
+  },
+  "invalid_hotp_counter": {
+    "message": "Nhập một số nguyên từ 0 đến 9007199254740990 cho bộ đếm HOTP."
+  },
   "based_on_counter": {
     "message": "Theo bộ đếm",
     "description": "Counter Based"

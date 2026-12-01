@@ -208,6 +208,12 @@
     "message": "Pagal laiką",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Kito kodo skaitiklio reikšmė"
+  },
+  "invalid_hotp_counter": {
+    "message": "Įveskite HOTP skaitiklio reikšmę – sveikąjį skaičių nuo 0 iki 9007199254740990."
+  },
   "based_on_counter": {
     "message": "Pagal skaitiklį",
     "description": "Counter Based"

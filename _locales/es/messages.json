@@ -208,6 +208,12 @@
     "message": "Basado en tiempo",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Contador para el próximo código"
+  },
+  "invalid_hotp_counter": {
+    "message": "Introduce un número entero de 0 a 9007199254740990 para el contador HOTP."
+  },
   "based_on_counter": {
     "message": "Basado en un contador",
     "description": "Counter Based"

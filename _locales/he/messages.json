@@ -208,6 +208,12 @@
     "message": "מבוסס זמן",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "ערך המונה לקוד הבא"
+  },
+  "invalid_hotp_counter": {
+    "message": "יש להזין למונה HOTP מספר שלם בין 0 ל־9007199254740990."
+  },
   "based_on_counter": {
     "message": "מבוסס מונה",
     "description": "Counter Based"

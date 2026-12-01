@@ -208,6 +208,12 @@
     "message": "Tijdgebonden",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Tellerstand voor de volgende code"
+  },
+  "invalid_hotp_counter": {
+    "message": "Voer voor de HOTP-teller een geheel getal van 0 tot en met 9007199254740990 in."
+  },
   "based_on_counter": {
     "message": "Teller gebonden",
     "description": "Counter Based"

@@ -208,6 +208,12 @@
     "message": "시간 기준",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "다음 코드의 카운터 값"
+  },
+  "invalid_hotp_counter": {
+    "message": "HOTP 카운터 값으로 0에서 9007199254740990 사이의 정수를 입력하세요."
+  },
   "based_on_counter": {
     "message": "카운터 기준",
     "description": "Counter Based"

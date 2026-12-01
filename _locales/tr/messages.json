@@ -208,6 +208,12 @@
     "message": "Zamana dayalı",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Sonraki kod için sayaç değeri"
+  },
+  "invalid_hotp_counter": {
+    "message": "HOTP sayacı için 0 ile 9007199254740990 arasında bir tam sayı girin."
+  },
   "based_on_counter": {
     "message": "Sayaca dayalı",
     "description": "Counter Based"

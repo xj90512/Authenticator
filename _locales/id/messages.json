@@ -208,6 +208,12 @@
     "message": "Berdasarkan Waktu",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Nilai penghitung untuk kode berikutnya"
+  },
+  "invalid_hotp_counter": {
+    "message": "Masukkan bilangan bulat dari 0 hingga 9007199254740990 untuk penghitung HOTP."
+  },
   "based_on_counter": {
     "message": "Berdasarkan Penghitung",
     "description": "Counter Based"

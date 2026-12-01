@@ -208,6 +208,12 @@
     "message": "По времени",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Значение счётчика для следующего кода"
+  },
+  "invalid_hotp_counter": {
+    "message": "Введите целое число от 0 до 9007199254740990 для счётчика HOTP."
+  },
   "based_on_counter": {
     "message": "По счётчику",
     "description": "Counter Based"

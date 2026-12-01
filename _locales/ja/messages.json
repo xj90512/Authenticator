@@ -200,6 +200,12 @@
     "message": "タイムベース",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "次のコードのカウンター値"
+  },
+  "invalid_hotp_counter": {
+    "message": "HOTP のカウンター値には、0 から 9007199254740990 までの整数を入力してください。"
+  },
   "based_on_counter": {
     "message": "カウンターベース",
     "description": "Counter Based"

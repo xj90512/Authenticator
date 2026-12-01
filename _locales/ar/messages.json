@@ -208,6 +208,12 @@
     "message": "على أساس الوقت",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "قيمة العداد للرمز التالي"
+  },
+  "invalid_hotp_counter": {
+    "message": "أدخل عددًا صحيحًا بين 0 و9007199254740990 لعداد HOTP."
+  },
   "based_on_counter": {
     "message": "على أساس العداد",
     "description": "Counter Based"

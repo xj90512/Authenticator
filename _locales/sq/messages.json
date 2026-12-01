@@ -208,6 +208,12 @@
     "message": "Bazuar në kohë",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Vlera e numëruesit për kodin e radhës"
+  },
+  "invalid_hotp_counter": {
+    "message": "Vendosni një numër të plotë nga 0 deri në 9007199254740990 për numëruesin HOTP."
+  },
   "based_on_counter": {
     "message": "Bazuar në numërim",
     "description": "Counter Based"

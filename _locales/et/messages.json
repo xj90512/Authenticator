@@ -208,6 +208,12 @@
     "message": "Ajapõhine",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Järgmise koodi loenduri väärtus"
+  },
+  "invalid_hotp_counter": {
+    "message": "Sisesta HOTP loenduri väärtuseks täisarv vahemikus 0 kuni 9007199254740990."
+  },
   "based_on_counter": {
     "message": "Loenduripõhine",
     "description": "Counter Based"

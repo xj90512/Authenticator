@@ -208,6 +208,12 @@
     "message": "Waqıtqa tiykarlanģan",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Keyingi kod ushın esaplaģısh mánisi"
+  },
+  "invalid_hotp_counter": {
+    "message": "HOTP esaplaģıshı ushın 0 den 9007199254740990 ǵa shekemgi pútin sandı kiritiń."
+  },
   "based_on_counter": {
     "message": "Esaplaģıshqa tiykarlanģan",
     "description": "Counter Based"

@@ -208,6 +208,12 @@
     "message": "Tiidsbûn",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Tellerstân foar de folgjende koade"
+  },
+  "invalid_hotp_counter": {
+    "message": "Fier foar de HOTP-teller in hiel getal fan 0 oant en mei 9007199254740990 yn."
+  },
   "based_on_counter": {
     "message": "Tellerbûn",
     "description": "Counter Based"

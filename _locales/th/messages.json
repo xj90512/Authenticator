@@ -208,6 +208,12 @@
     "message": "ตามเวลา",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "ค่าตัวนับสำหรับรหัสถัดไป"
+  },
+  "invalid_hotp_counter": {
+    "message": "ป้อนจำนวนเต็มตั้งแต่ 0 ถึง 9007199254740990 สำหรับตัวนับ HOTP"
+  },
   "based_on_counter": {
     "message": "ตามตัวนับ",
     "description": "Counter Based"

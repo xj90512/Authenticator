@@ -208,6 +208,12 @@
     "message": "সময় ভিত্তিক",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "পরবর্তী কোডের কাউন্টারের মান"
+  },
+  "invalid_hotp_counter": {
+    "message": "HOTP কাউন্টারের জন্য 0 থেকে 9007199254740990 এর মধ্যে একটি পূর্ণসংখ্যা লিখুন।"
+  },
   "based_on_counter": {
     "message": "কাউন্টার ভিত্তিক",
     "description": "Counter Based"

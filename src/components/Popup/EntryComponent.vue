@@ -56,6 +56,28 @@
           v-on:change="updateHost(entry)"
         />
       </div>
+      <label
+        v-if="
+          style.isEditing &&
+          entry.secret &&
+          (entry.type === OTPType.hotp || entry.type === OTPType.hhex)
+        "
+        class="issuerEdit issuerEdit-counter"
+      >
+        {{ i18n.next_hotp_counter }}
+        <input
+          class="hotp-counter-input"
+          type="text"
+          inputmode="numeric"
+          :disabled="style.hotpDisabled"
+          :value="counterDraft ?? entry.counter"
+          @input="counterDraft = $event.target.value"
+          @change="saveCounter(entry, $event.target)"
+          @keydown.stop
+          @keydown.enter.prevent="$event.target.blur()"
+          @keydown.esc.prevent="resetCounter(entry, $event.target)"
+        />
+      </label>
     </div>
 
     <div
@@ -72,7 +94,7 @@
       <div
         v-bind:class="{ counter: true, disabled: style.hotpDisabled }"
         v-if="entry.type === OTPType.hotp || entry.type === OTPType.hhex"
-        v-on:click="nextCode(entry)"
+        v-on:click.stop="nextCode(entry)"
       >
         <IconRedo />
       </div>
@@ -177,10 +199,16 @@ export default defineComponent({
   },
   data() {
     return {
+      counterDraft: null as string | null,
       contextOpen: false,
       contextX: 0,
       contextY: 0,
     };
+  },
+  watch: {
+    "style.isEditing"() {
+      this.counterDraft = null;
+    },
   },
   methods: {
     openContext(e: MouseEvent) {
@@ -309,23 +337,64 @@ export default defineComponent({
       useStyleStore().showQr();
       return;
     },
-    async nextCode(entry: OTPEntry) {
-      if (useStyleStore().style.hotpDisabled) {
+    resetCounter(entry: OTPEntry, input: HTMLInputElement) {
+      this.counterDraft = null;
+      input.value = String(entry.counter);
+    },
+    async saveCounter(entry: OTPEntry, input: HTMLInputElement) {
+      const style = useStyleStore();
+      if (this.counterDraft === null || style.style.hotpDisabled) return;
+      const counter = Number(this.counterDraft);
+      // Reserve MAX_SAFE_INTEGER for the persisted position after the last code.
+      if (
+        !/^\d+$/.test(this.counterDraft) ||
+        !Number.isSafeInteger(counter) ||
+        counter >= Number.MAX_SAFE_INTEGER
+      ) {
+        this.resetCounter(entry, input);
+        useNotificationStore().alert(this.i18n.invalid_hotp_counter);
         return;
       }
-      useStyleStore().toggleHotpDisabled();
-      // entry.next() mutated the store-held entry directly; do the in-memory
-      // counter/code change in a mutation, then persist (storage, not state)
-      if (entry.type === OTPType.hotp || entry.type === OTPType.hhex) {
-        useAccountsStore().advanceHotpCounter(entry);
-        if (entry.secret !== null) {
-          await entry.update();
-        }
+      if (counter === entry.counter) {
+        this.resetCounter(entry, input);
+        return;
       }
-      setTimeout(() => {
-        useStyleStore().toggleHotpDisabled();
-      }, 3000);
-      return;
+      style.toggleHotpDisabled();
+      try {
+        await useAccountsStore().updateHotpCounter(entry, counter);
+      } catch {
+        useNotificationStore().alert(this.i18n.updateFailure);
+      } finally {
+        this.resetCounter(entry, input);
+        style.toggleHotpDisabled();
+      }
+    },
+    async nextCode(entry: OTPEntry) {
+      const style = useStyleStore();
+      if (style.style.hotpDisabled || style.style.isEditing) {
+        return;
+      }
+      if (entry.secret === null) {
+        entry.generate();
+        await this.copyCode(entry);
+        return;
+      }
+      if (entry.counter >= Number.MAX_SAFE_INTEGER) {
+        useNotificationStore().alert(this.i18n.invalid_hotp_counter);
+        return;
+      }
+      // Request under the click gesture, then copy the code after persistence.
+      const clipboardPermission = requestClipboardPermission();
+      style.toggleHotpDisabled();
+      try {
+        await useAccountsStore().updateHotpCounter(entry);
+      } catch {
+        style.toggleHotpDisabled();
+        useNotificationStore().alert(this.i18n.updateFailure);
+        return;
+      }
+      setTimeout(() => style.toggleHotpDisabled(), 3000);
+      await this.copyCode(entry, clipboardPermission);
     },
     setEntryField(
       entry: OTPEntry,
@@ -360,7 +429,7 @@ export default defineComponent({
       }
       entry.update();
     },
-    async copyCode(entry: OTPEntry) {
+    async copyCode(entry: OTPEntry, clipboardPermission?: Promise<boolean>) {
       if (
         useStyleStore().style.isEditing ||
         entry.code === CodeState.Invalid ||
@@ -376,27 +445,24 @@ export default defineComponent({
       }
 
       const code = entry.code;
-      chrome.permissions.request(
-        { permissions: ["clipboardWrite"] },
-        (granted) => {
-          const codeClipboard = document.getElementById("codeClipboard");
-          if (!granted || !(codeClipboard instanceof HTMLInputElement)) {
-            return;
-          }
+      (clipboardPermission ?? requestClipboardPermission()).then((granted) => {
+        const codeClipboard = document.getElementById("codeClipboard");
+        if (!granted || !(codeClipboard instanceof HTMLInputElement)) {
+          return;
+        }
 
-          const lastActiveElement = document.activeElement;
-          codeClipboard.value = code;
-          codeClipboard.focus();
-          codeClipboard.select();
-          const copied = document.execCommand("Copy");
-          if (lastActiveElement instanceof HTMLElement) {
-            lastActiveElement.focus();
-          }
-          if (copied) {
-            useNotificationStore().ephermalMessage(this.i18n.copied);
-          }
-        },
-      );
+        const lastActiveElement = document.activeElement;
+        codeClipboard.value = code;
+        codeClipboard.focus();
+        codeClipboard.select();
+        const copied = document.execCommand("Copy");
+        if (lastActiveElement instanceof HTMLElement) {
+          lastActiveElement.focus();
+        }
+        if (copied) {
+          useNotificationStore().ephermalMessage(this.i18n.copied);
+        }
+      });
 
       if (useMenuStore().useAutofill) {
         const tab = await getPopupTargetTab();
@@ -421,6 +487,12 @@ export default defineComponent({
     IconPin,
   },
 });
+
+function requestClipboardPermission() {
+  return chrome.permissions
+    .request({ permissions: ["clipboardWrite"] })
+    .catch(() => false);
+}
 
 // Stable 0-359 hue from a string (FNV-1a) for monogram avatar tinting.
 function hueFromString(value: string): number {

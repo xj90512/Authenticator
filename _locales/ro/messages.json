@@ -208,6 +208,12 @@
     "message": "Bazat pe timp",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Valoarea contorului pentru codul următor"
+  },
+  "invalid_hotp_counter": {
+    "message": "Introdu un număr întreg între 0 și 9007199254740990 pentru contorul HOTP."
+  },
   "based_on_counter": {
     "message": "Bazat pe contor",
     "description": "Counter Based"

@@ -208,6 +208,12 @@
     "message": "समय पर आधारित",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "अगले कोड के लिए काउंटर का मान"
+  },
+  "invalid_hotp_counter": {
+    "message": "HOTP काउंटर के लिए 0 से 9007199254740990 तक की कोई पूर्ण संख्या दर्ज करें।"
+  },
   "based_on_counter": {
     "message": "काउंटर पर आधारित",
     "description": "Counter Based"

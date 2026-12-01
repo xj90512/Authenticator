@@ -208,6 +208,12 @@
     "message": "Aikaperusteinen",
     "description": "Time Based"
   },
+  "next_hotp_counter": {
+    "message": "Seuraavan koodin laskuriarvo"
+  },
+  "invalid_hotp_counter": {
+    "message": "Anna HOTP-laskurin arvoksi kokonaisluku väliltä 0–9007199254740990."
+  },
   "based_on_counter": {
     "message": "Laskuriperusteinen",
     "description": "Counter Based"
