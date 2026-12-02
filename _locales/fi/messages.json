@@ -630,5 +630,77 @@
   "backup_unavailable": {
     "message": "Ei vielä saatavilla",
     "description": "Shown on a cloud provider that is not implemented yet."
+  },
+  "icloud_manage": {
+    "message": "Manage backup file"
+  },
+  "icloud_choose_hint": {
+    "message": "Choose an existing encrypted Authenticator backup on iCloud Drive, or select an empty JSON file to start a new backup."
+  },
+  "icloud_backup_password": {
+    "message": "Backup password"
+  },
+  "icloud_restore": {
+    "message": "Restore from file"
+  },
+  "icloud_restore_note": {
+    "message": "Restoring adds accounts from the file and replaces matching accounts in this browser."
+  },
+  "icloud_empty_file": {
+    "message": "This file is empty. Select it as your backup destination and use Update backup to write your first backup."
+  },
+  "icloud_use_file": {
+    "message": "Use this file"
+  },
+  "icloud_cancel": {
+    "message": "Cancel"
+  },
+  "icloud_authorize": {
+    "message": "Allow access to this file"
+  },
+  "icloud_permission_needed": {
+    "message": "Allow access to this file. If your browser offers “Allow on every visit”, select it to keep access after restarting."
+  },
+  "icloud_update": {
+    "message": "Update backup"
+  },
+  "icloud_disconnect": {
+    "message": "Unlink file"
+  },
+  "icloud_ready": {
+    "message": "Backup file linked."
+  },
+  "icloud_updated": {
+    "message": "Backup saved to the linked file."
+  },
+  "icloud_changed": {
+    "message": "The linked file changed. Restore from the file before updating the backup."
+  },
+  "icloud_changed_retry": {
+    "message": "The file changed while it was open. Open it again to restore the latest copy."
+  },
+  "icloud_invalid_file": {
+    "message": "Choose an encrypted Authenticator JSON backup or an empty JSON file."
+  },
+  "icloud_decrypt_failed": {
+    "message": "Could not decrypt the full backup. Check the backup password and try again."
+  },
+  "icloud_backup_unreadable": {
+    "message": "Backup left unchanged. Some accounts cannot be backed up with the current master password. Unlock or reconcile those accounts and try again."
+  },
+  "icloud_missing_file": {
+    "message": "The linked file could not be opened. Make it available locally in iCloud Drive and try again."
+  },
+  "icloud_binding_changed": {
+    "message": "The linked backup file changed in another tab. Check the current file and try again."
+  },
+  "icloud_locked": {
+    "message": "Unlock Authenticator, then reload this tab to access the backup file."
+  },
+  "icloud_unsupported": {
+    "message": "This browser cannot link a backup file. You can still import or export a backup manually."
+  },
+  "icloud_disabled": {
+    "message": "Backup files are disabled by your administrator."
   }
 }
