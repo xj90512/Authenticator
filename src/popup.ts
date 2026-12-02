@@ -17,6 +17,7 @@ import { useNotificationStore } from "./store/Notification";
 import { useAdvisorStore } from "./store/Advisor";
 import { Drive } from "./models/backup";
 import { Encryption } from "./models/encryption";
+import { updateICloudBackup } from "./models/icloud-backup";
 import { syncTimeWithGoogle } from "./syncTime";
 import { StorageLocation, UserSettings } from "./models/settings";
 import { reloadOnLock } from "./lock-watch";
@@ -219,22 +220,17 @@ async function runScheduledBackup(
   }
   const backupStore = useBackupStore();
   const notificationStore = useNotificationStore();
-  if (backupStore.driveConnected) {
-    try {
-      const encryption = accountsStore.encryption.get(
-        accountsStore.defaultEncryption,
-      ) as Encryption | undefined;
-      if (await new Drive().upload(encryption)) {
-        await UserSettings.updateItems();
-        UserSettings.items.lastRemindingBackupTime = clientTime;
-        await UserSettings.commitItems();
-        return;
-      }
-    } catch {
-      // A failed upload falls back to the local backup reminder.
-    }
+  const encryption = accountsStore.encryption.get(
+    accountsStore.defaultEncryption,
+  ) as Encryption | undefined;
+  const [icloudSaved, driveSaved] = await Promise.all([
+    updateICloudBackup(encryption).catch(() => false),
+    backupStore.driveConnected &&
+      new Drive().upload(encryption).catch(() => false),
+  ]);
+  if (!icloudSaved && !driveSaved) {
+    notificationStore.alert(instance.i18n.remind_backup);
   }
-  notificationStore.alert(instance.i18n.remind_backup);
   await UserSettings.updateItems();
   UserSettings.items.lastRemindingBackupTime = clientTime;
   await UserSettings.commitItems();

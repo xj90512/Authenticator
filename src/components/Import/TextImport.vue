@@ -25,10 +25,8 @@ otpauth://hotp/...
 </template>
 <script lang="ts">
 import { defineComponent } from "vue";
-import {
-  decryptBackupData,
-  getEntryDataFromOTPAuthPerLine,
-} from "../../import";
+import { getEntryDataFromOTPAuthPerLine } from "../../import";
+import { decryptBackupData } from "../../models/backup-restore";
 import { legacyDecryptToHex } from "../../models/legacy-decrypt";
 import { EntryStorage, EntryWriteRefusedError } from "../../models/storage";
 import { Encryption } from "../../models/encryption";

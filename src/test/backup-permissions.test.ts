@@ -5,9 +5,10 @@ import { isFirefox } from "../browser";
 mocha.setup("bdd");
 
 describe("backup permissions", () => {
-  it("offers Save As on both browsers and restricts Google Drive to Chrome", () => {
+  it("does not request download permissions and restricts Google Drive to Chrome", () => {
     const manifest = chrome.runtime.getManifest();
-    expect(manifest.optional_permissions).to.include("downloads");
+    expect(manifest.permissions ?? []).to.not.include("downloads");
+    expect(manifest.optional_permissions ?? []).to.not.include("downloads");
     expect(manifest.permissions?.includes("identity")).to.equal(!isFirefox);
     expect(
       (manifest.optional_host_permissions ?? []).includes(

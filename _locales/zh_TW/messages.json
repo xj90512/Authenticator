@@ -630,5 +630,77 @@
   "backup_unavailable": {
     "message": "暫不支援",
     "description": "Shown on a cloud provider that is not implemented yet."
+  },
+  "icloud_manage": {
+    "message": "管理備份檔案"
+  },
+  "icloud_choose_hint": {
+    "message": "從 iCloud 雲碟選擇現有的 Authenticator 加密備份，或選擇空的 JSON 檔案來建立新備份。"
+  },
+  "icloud_backup_password": {
+    "message": "備份密碼"
+  },
+  "icloud_restore": {
+    "message": "從檔案還原"
+  },
+  "icloud_restore_note": {
+    "message": "還原會加入檔案裡的帳號，並更新此瀏覽器中的同一帳號。"
+  },
+  "icloud_empty_file": {
+    "message": "這個檔案是空的。綁定後點選「更新備份」，即可將首次備份寫入該檔案。"
+  },
+  "icloud_use_file": {
+    "message": "使用此檔案"
+  },
+  "icloud_cancel": {
+    "message": "取消"
+  },
+  "icloud_authorize": {
+    "message": "授權存取此檔案"
+  },
+  "icloud_permission_needed": {
+    "message": "請授權存取此檔案。如果瀏覽器提供「每次造訪時允許」，請選擇它以保留重新啟動後的存取權限。"
+  },
+  "icloud_update": {
+    "message": "更新備份"
+  },
+  "icloud_disconnect": {
+    "message": "解除檔案綁定"
+  },
+  "icloud_ready": {
+    "message": "已綁定備份檔案。"
+  },
+  "icloud_updated": {
+    "message": "備份已寫入綁定的檔案。"
+  },
+  "icloud_changed": {
+    "message": "綁定的檔案已被修改。請先從檔案還原，再更新備份。"
+  },
+  "icloud_changed_retry": {
+    "message": "檔案在操作期間發生了變化。請重新開啟，讀取最新內容。"
+  },
+  "icloud_invalid_file": {
+    "message": "請選擇 Authenticator 加密 JSON 備份或空的 JSON 檔案。"
+  },
+  "icloud_decrypt_failed": {
+    "message": "無法解密完整備份。請檢查備份密碼後重試。"
+  },
+  "icloud_backup_unreadable": {
+    "message": "已保留原備份。目前的主密碼無法備份部分帳號，請先解鎖或處理這些帳號後再試一次。"
+  },
+  "icloud_missing_file": {
+    "message": "無法開啟綁定的檔案。請確認檔案已下載到本機的 iCloud 雲碟後重試。"
+  },
+  "icloud_binding_changed": {
+    "message": "另一個分頁更改了綁定的備份檔案。請確認目前的檔案後重試。"
+  },
+  "icloud_locked": {
+    "message": "請先解鎖 Authenticator，再重新載入此分頁以存取備份檔案。"
+  },
+  "icloud_unsupported": {
+    "message": "此瀏覽器無法綁定備份檔案。仍可手動匯入或匯出備份。"
+  },
+  "icloud_disabled": {
+    "message": "管理員已停用此備份功能。"
   }
 }

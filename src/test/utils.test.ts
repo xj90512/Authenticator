@@ -21,10 +21,8 @@ import { useAccountsStore } from "../store/Accounts";
 import { useMenuStore } from "../store/Menu";
 import { OTPEntry, OTPType, OTPAlgorithm } from "../models/otp";
 import { Encryption, decryptString } from "../models/encryption";
-import {
-  getEntryDataFromOTPAuthPerLine,
-  restoreEntryFromEnvelope,
-} from "../import";
+import { getEntryDataFromOTPAuthPerLine } from "../import";
+import { restoreEntryFromEnvelope } from "../models/backup-restore";
 import { KeyUtilities } from "../models/key-utilities";
 import { MultiFormatWriter, BarcodeFormat } from "@zxing/library";
 import { decodeQrFromImageData, computeQrCropRegion } from "../qr-decoder";

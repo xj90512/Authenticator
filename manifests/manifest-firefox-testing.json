@@ -57,8 +57,7 @@
     "scripting"
   ],
   "optional_permissions": [
-    "clipboardWrite",
-    "downloads"
+    "clipboardWrite"
   ],
   "host_permissions": [
     "https://www.google.com/"

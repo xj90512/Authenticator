@@ -135,23 +135,10 @@
 
     <div v-if="!backupDisabled && isICloudFileBackupSupported">
       <div class="backup-section-title">iCloud Drive</div>
-      <div class="backup-warning" v-if="!exportDisabled && !defaultEncryption">
-        {{ i18n.backup_requires_password }}
-      </div>
       <div class="backup-list">
-        <a
-          v-if="!exportDisabled && defaultEncryption && !currentlyEncrypted"
-          href="#"
-          class="backup-row"
-          v-on:click.prevent="saveToICloud()"
-        >
+        <a class="backup-row" href="import.html?ICloudFile" target="_blank">
           <div class="backup-row-text">
-            <div class="backup-row-title">{{ i18n.download_enc_backup }}</div>
-          </div>
-        </a>
-        <a class="backup-row" href="import.html?FileImport" target="_blank">
-          <div class="backup-row-text">
-            <div class="backup-row-title">{{ i18n.import_backup }}</div>
+            <div class="backup-row-title">{{ i18n.icloud_manage }}</div>
           </div>
         </a>
       </div>
@@ -197,8 +184,8 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 import IconGoogleDrive from "../../../svg/google-drive.svg";
-import { isChrome, isFirefox, isSafari } from "../../browser";
-import { saveICloudBackup } from "../../models/backup";
+import { isFirefox, isSafari } from "../../browser";
+import { isICloudFileSupported } from "../../models/icloud-file";
 import { OTPAlgorithm, OTPType, OTPUtil } from "../../models/otp";
 import { stripBoundHost } from "../../utils";
 import { useStyleStore } from "../../store/Style";
@@ -206,7 +193,6 @@ import { useCurrentViewStore } from "../../store/CurrentView";
 import { useBackupStore } from "../../store/Backup";
 import { useMenuStore } from "../../store/Menu";
 import { useAccountsStore } from "../../store/Accounts";
-import { useNotificationStore } from "../../store/Notification";
 
 export default defineComponent({
   components: { IconGoogleDrive },
@@ -218,7 +204,6 @@ export default defineComponent({
     // arg is optional, so omit it — behaviour is unchanged.
 
     return {
-      savingICloudBackup: false,
       unsupportedAccounts: hasUnsupportedAccounts(exportData),
       exportFile: getBackupFile(exportData),
       exportEncryptedFile: getBackupFile(exportEncData),
@@ -245,39 +230,13 @@ export default defineComponent({
       return !isFirefox && !isSafari;
     },
     isICloudFileBackupSupported: function () {
-      return (
-        (isChrome || isFirefox) && !navigator.userAgent.includes("Android")
-      );
+      return isICloudFileSupported();
     },
     driveConnected: function () {
       return useBackupStore().driveConnected;
     },
   },
   methods: {
-    async saveToICloud() {
-      if (this.savingICloudBackup) {
-        return;
-      }
-      this.savingICloudBackup = true;
-      try {
-        if (
-          !(await chrome.permissions.request({ permissions: ["downloads"] }))
-        ) {
-          return;
-        }
-        const accounts = useAccountsStore();
-        const encryption = accounts.encryption.get(accounts.defaultEncryption);
-        if (encryption && !accounts.currentlyEncrypted) {
-          await saveICloudBackup(encryption);
-        }
-      } catch (error) {
-        if (!(error instanceof Error && /cancel/i.test(error.message))) {
-          useNotificationStore().alert(this.i18n.updateFailure);
-        }
-      } finally {
-        this.savingICloudBackup = false;
-      }
-    },
     showDrive() {
       useStyleStore().showInfo();
       useCurrentViewStore().changeView("DrivePage");

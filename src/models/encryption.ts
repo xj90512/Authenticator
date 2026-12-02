@@ -164,6 +164,14 @@ export class Encryption implements EncryptionInterface {
     return Boolean(this.password);
   }
 
+  matchesCachedKey(passphrase: unknown, keyId: unknown): boolean {
+    return (
+      Boolean(this.password && this.keyId) &&
+      passphrase === this.password &&
+      keyId === this.keyId
+    );
+  }
+
   updateEncryptionPassword(password: string) {
     this.password = password;
     this.keyPromise = undefined;

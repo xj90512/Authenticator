@@ -9,10 +9,10 @@ With autofill enabled, clicking an entry fills its code on the current page,
 even if the entry has no website set or is bound to a different website.
 The autofill keyboard shortcut requires exactly one entry matching the site's domain.
 
-Desktop Chrome and Firefox can save an encrypted backup to iCloud Drive using
-the browser's file picker. Chrome and Edge also support Google Drive. A master
-password is required for both backup methods. Local import and export are
-available without a cloud account.
+Desktop browsers with the File System Access API, including Chrome and Edge,
+can link an encrypted backup file on iCloud Drive. Chrome and Edge also support
+Google Drive. Writing a cloud backup requires an unlocked master password.
+Local import and export are available without a cloud account.
 
 ## Build Setup
 
@@ -61,11 +61,24 @@ A normal build without configuration still supports OTP, local import and export
 
 ## Back up with iCloud Drive
 
-On a computer with iCloud Drive set up, unlock the vault and open **Backup →
-iCloud Drive → Download encrypted backup**. Grant the browser's downloads
-permission when prompted, then choose the iCloud Drive folder in the Save dialog.
-On another device, open **Import backup**, select the synced file and enter the
-backup password. Save a new backup after you change your accounts.
+With iCloud Drive available locally, open **Backup → iCloud Drive → Manage
+backup file**. Choose an existing encrypted Authenticator JSON backup, or an
+empty JSON file you created in iCloud Drive. Restore an existing backup with its
+backup password, then allow read and write access to that file.
+
+**Update backup** writes encrypted data to the linked file, and **Restore from
+file** reads that file. The link survives browser restarts. If the browser asks
+for access again, authorize the linked file from this screen. If another device
+changed the file, restore the latest backup before writing to it. Link the same
+synced file once in each browser profile you use.
+
+If an account cannot be decrypted with the current master password, the
+existing backup stays untouched. When restoring a matching HOTP account, the
+higher counter is kept so an already used code is not generated again.
+
+Scheduled backups also use the linked file when the vault is unlocked and the
+browser already allows writes. Firefox can still import and export backups
+manually.
 
 ## Development (Chrome)
 

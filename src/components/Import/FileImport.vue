@@ -120,10 +120,8 @@
 </template>
 <script lang="ts">
 import { defineComponent } from "vue";
-import {
-  decryptBackupData,
-  getEntryDataFromOTPAuthPerLine,
-} from "../../import";
+import { getEntryDataFromOTPAuthPerLine } from "../../import";
+import { decryptBackupData } from "../../models/backup-restore";
 import { EntryStorage, EntryWriteRefusedError } from "../../models/storage";
 import { Encryption } from "../../models/encryption";
 import { legacyDecryptToHex } from "../../models/legacy-decrypt";

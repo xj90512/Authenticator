@@ -1,6 +1,16 @@
 <template>
   <div id="import" class="theme-auto">
-    <div class="import-card" v-if="!passwordRequired && !shouldShowPassphrase">
+    <ICloudFile
+      v-if="isICloudFile"
+      :i18n="i18n"
+      :encryption="$encryption"
+      :locked="shouldShowPassphrase"
+      :password-required="passwordRequired"
+    />
+    <div
+      class="import-card"
+      v-else-if="!passwordRequired && !shouldShowPassphrase"
+    >
       <div class="import-header">
         <div class="import-logo">
           <svg
@@ -91,7 +101,7 @@
         <component v-bind:is="importType" />
       </div>
     </div>
-    <div v-if="passwordRequired" class="error_password">
+    <div v-else-if="passwordRequired" class="error_password">
       {{ i18n.import_requires_password }}
     </div>
     <div v-else-if="shouldShowPassphrase" class="error_password">
@@ -102,6 +112,7 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 import FileImport from "./Import/FileImport.vue";
+import ICloudFile from "./Import/ICloudFile.vue";
 import QrImport from "./Import/QrImport.vue";
 import TextImport from "./Import/TextImport.vue";
 
@@ -112,6 +123,7 @@ export default defineComponent({
       ? query
       : "FileImport";
     return {
+      isICloudFile: query === "ICloudFile",
       importType,
       passwordRequired: this.$passwordRequired,
       shouldShowPassphrase: this.$locked || shouldShowPassphrase(this.$entries),
@@ -119,6 +131,7 @@ export default defineComponent({
   },
   components: {
     FileImport,
+    ICloudFile,
     QrImport,
     TextImport,
   },

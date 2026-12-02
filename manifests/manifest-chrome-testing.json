@@ -46,7 +46,6 @@
   ],
   "optional_permissions": [
     "clipboardWrite",
-    "downloads",
     "contextMenus"
   ],
   "optional_host_permissions": [

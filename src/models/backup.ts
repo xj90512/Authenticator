@@ -19,20 +19,6 @@ const driveAvailable = !__FIREFOX_RELEASE__ && !isFirefox;
 
 type DriveSession = { token: string; expiresAt: number };
 
-export async function saveICloudBackup(encryption: Encryption) {
-  if (!cloudBackupAllowed(encryption)) {
-    return;
-  }
-  const data = await EntryStorage.backupGetExport(encryption, true);
-  const json = encodeURIComponent(JSON.stringify(data, null, 2));
-  const date = new Date().toISOString().slice(0, 10);
-  await chrome.downloads.download({
-    url: `data:application/json;charset=utf-8,${json}`,
-    filename: `Authenticator-${date}.json`,
-    saveAs: true,
-  });
-}
-
 export async function driveConfigured() {
   if (!driveAvailable) {
     return false;

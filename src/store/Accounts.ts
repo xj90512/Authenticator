@@ -23,6 +23,7 @@ import { isChromium } from "../browser";
 import { StorageLocation, UserSettings } from "../models/settings";
 import { DataType } from "../models/otp";
 import { argonHash, argonVerify } from "../models/password";
+import { withVaultKeyLock } from "../models/vault-lock";
 
 const LegacyEncryption = "LegacyEncryption";
 // uuidv4 shape; entries whose hash is not a uuidv4 get their hash regenerated
@@ -292,35 +293,37 @@ export const useAccountsStore = defineStore("accounts", () => {
   }
 
   async function updateHotpCounter(entry: OTPEntry, counter?: number) {
-    // Prepare the next state and both backup formats before changing the live
-    // entry. Its encryption object must survive the copy for encrypted vaults.
-    const next: OTPEntry = Object.assign(
-      Object.create(OTPEntry.prototype),
-      entry,
-    );
-    if (counter === undefined) {
-      next.generate();
-      next.counter++;
-    } else {
-      next.counter = counter;
-      next.code = "•".repeat(next.digits);
-    }
-    const [plain, encrypted] = await Promise.all([
-      getTypedExport([next]),
-      getEncryptedExport([next]),
-    ]);
-    if (!plain[next.hash] || encrypted instanceof Error) {
-      throw new Error("Could not prepare HOTP backup");
-    }
-    await next.update();
-    entry.counter = next.counter;
-    entry.code = next.code;
-    exportData.value[next.hash] = plain[next.hash];
-    if (encrypted[next.hash]) {
-      exportEncData.value[next.hash] = encrypted[next.hash];
-    } else {
-      delete exportEncData.value[next.hash];
-    }
+    return withVaultKeyLock(async () => {
+      // Prepare the next state and both backup formats before changing the live
+      // entry. Its encryption object must survive the copy for encrypted vaults.
+      const next: OTPEntry = Object.assign(
+        Object.create(OTPEntry.prototype),
+        entry,
+      );
+      if (counter === undefined) {
+        next.generate();
+        next.counter++;
+      } else {
+        next.counter = counter;
+        next.code = "•".repeat(next.digits);
+      }
+      const [plain, encrypted] = await Promise.all([
+        getTypedExport([next]),
+        getEncryptedExport([next]),
+      ]);
+      if (!plain[next.hash] || encrypted instanceof Error) {
+        throw new Error("Could not prepare HOTP backup");
+      }
+      await next.update();
+      entry.counter = next.counter;
+      entry.code = next.code;
+      exportData.value[next.hash] = plain[next.hash];
+      if (encrypted[next.hash]) {
+        exportEncData.value[next.hash] = encrypted[next.hash];
+      } else {
+        delete exportEncData.value[next.hash];
+      }
+    });
   }
 
   // --- actions (former Vuex actions; commit/dispatch calls become direct
@@ -343,7 +346,11 @@ export const useAccountsStore = defineStore("accounts", () => {
     });
   }
 
-  async function applyPassphrase(password: string) {
+  function applyPassphrase(password: string) {
+    return withVaultKeyLock(() => applyPassphraseWithVaultLock(password));
+  }
+
+  async function applyPassphraseWithVaultLock(password: string) {
     if (!password) {
       return;
     }
@@ -535,7 +542,7 @@ export const useAccountsStore = defineStore("accounts", () => {
     }
 
     if (!currentlyEncrypted.value) {
-      chrome.runtime.sendMessage({
+      await chrome.runtime.sendMessage({
         action: "cachePassphrase",
         value: saltedHash,
         keyId: defaultEncryptionInstance.getEncryptionKeyId(),
@@ -546,7 +553,13 @@ export const useAccountsStore = defineStore("accounts", () => {
     return;
   }
 
-  async function changePassphrase(password: string) {
+  function changePassphrase(password: string) {
+    return withVaultKeyLock(() => changePassphraseWithVaultLock(password));
+  }
+
+  async function changePassphraseWithVaultLock(password: string) {
+    // A restore or HOTP update may have completed before we took the lock.
+    await updateEntries();
     if (password) {
       const previousEncryption = encryption.value.get(
         defaultEncryption.value,
@@ -640,7 +653,7 @@ export const useAccountsStore = defineStore("accounts", () => {
         await chrome.runtime.sendMessage({ action: "clearLogs" });
       }
 
-      chrome.runtime.sendMessage({
+      await chrome.runtime.sendMessage({
         action: "cachePassphrase",
         value: saltedHash,
         keyId: key.id,
@@ -673,7 +686,7 @@ export const useAccountsStore = defineStore("accounts", () => {
 
       await updateEntries();
 
-      chrome.runtime.sendMessage({
+      await chrome.runtime.sendMessage({
         action: "lock",
       });
     }

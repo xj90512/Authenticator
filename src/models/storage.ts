@@ -157,8 +157,9 @@ export class BrowserStorage {
     return keys;
   }
 
-  static async set(data: object) {
+  static async set(data: object, validateBeforeWrite?: () => Promise<void>) {
     const storageLocation = await this.getStorageLocation();
+    if (validateBeforeWrite) await validateBeforeWrite();
     try {
       if (storageLocation === StorageLocation.Local) {
         await chrome.storage.local.set(data);
@@ -289,7 +290,7 @@ function canEncryptWith(
 }
 
 // UUIDv4 (hyphens optional), the shape of every entry storage key.
-const ENTRY_HASH_PATTERN =
+export const ENTRY_HASH_PATTERN =
   /^[a-f0-9]{8}-?[a-f0-9]{4}-?4[a-f0-9]{3}-?[89ab][a-f0-9]{3}-?[a-f0-9]{12}$/;
 
 export class EntryStorage {
@@ -729,9 +730,14 @@ export class EntryStorage {
   static async import(
     encryption: Encryption,
     data: { [hash: string]: RawOTPStorage },
+    options: {
+      preserveHOTPProgress?: boolean;
+      validateBeforeWrite?: () => Promise<void>;
+    } = {},
   ) {
     await this.assertPasswordPolicySatisfied();
     await this.assertUnlockedIfPasswordSet(encryption);
+    if (options.validateBeforeWrite) await options.validateBeforeWrite();
     let _data = await BrowserStorage.get();
     const reservedKeys = await this.getReservedStorageKeys();
     for (const hash of Object.keys(data)) {
@@ -831,10 +837,81 @@ export class EntryStorage {
       }
 
       const entry = new OTPEntry(entryData, encryption);
+      if (options.preserveHOTPProgress) {
+        await this.preserveHOTPProgress(entry, _data[entry.hash], encryption);
+      }
       _data[entryData.hash] = await this.getOTPStorageFromEntry(entry);
     }
     _data = this.ensureUniqueIndex(_data);
-    await BrowserStorage.set(_data);
+    await BrowserStorage.set(_data, options.validateBeforeWrite);
+  }
+
+  private static async preserveHOTPProgress(
+    incoming: OTPEntry,
+    local: OTPStorage | undefined,
+    encryption: EncryptionInterface | undefined,
+  ) {
+    if (
+      !local ||
+      (incoming.type !== OTPType.hotp && incoming.type !== OTPType.hhex)
+    ) {
+      return;
+    }
+
+    let previous: RawOTPStorage | null = null;
+    if (local.dataType === "EncOTPStorage") {
+      const stored = new OTPEntry({
+        encrypted: true,
+        keyId: local.keyId,
+        encData: local.data,
+        hash: incoming.hash,
+        index: local.index,
+      });
+      previous = (await encryption?.decryptEncSecret(stored)) ?? null;
+      if (previous?.hash !== incoming.hash) previous = null;
+    } else {
+      previous = local;
+    }
+    if (!previous || typeof previous.secret !== "string" || !previous.secret) {
+      throw new EntryWriteRefusedError(
+        "Cannot determine the local HOTP state",
+        "import_error_password",
+      );
+    }
+    if (
+      OTPUtil.readType(previous.type) !== incoming.type ||
+      (OTPUtil.readAlgorithm(previous.algorithm) ?? OTPAlgorithm.SHA1) !==
+        incoming.algorithm ||
+      (previous.digits || 6) !== incoming.digits
+    ) {
+      return;
+    }
+
+    const counter = previous.counter ?? 0;
+    // Modern envelopes already yielded plaintext. Only legacy raw entries
+    // still need to decrypt their stored secret separately.
+    const secret =
+      local.dataType !== "EncOTPStorage" && previous.encrypted
+        ? await encryption?.decryptSecretString(previous.secret)
+        : previous.secret;
+    if (!secret || !incoming.secret) {
+      throw new EntryWriteRefusedError(
+        "Cannot compare the local HOTP credential",
+        "import_error_password",
+      );
+    }
+    const normalize = (value: string) =>
+      value.replace(/\s/g, "").replace(/=+$/, "").toUpperCase();
+    if (
+      normalize(secret) === normalize(incoming.secret) &&
+      Number.isSafeInteger(counter) &&
+      counter >= 0
+    ) {
+      incoming.counter =
+        Number.isSafeInteger(incoming.counter) && incoming.counter >= 0
+          ? Math.max(incoming.counter, counter)
+          : counter;
+    }
   }
 
   static async add(entry: OTPEntry) {

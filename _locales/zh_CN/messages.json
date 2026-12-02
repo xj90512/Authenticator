@@ -630,5 +630,77 @@
   "backup_unavailable": {
     "message": "暂不支持",
     "description": "Shown on a cloud provider that is not implemented yet."
+  },
+  "icloud_manage": {
+    "message": "管理备份文件"
+  },
+  "icloud_choose_hint": {
+    "message": "从 iCloud 云盘选择已有的 Authenticator 加密备份，或选择空的 JSON 文件来建立新备份。"
+  },
+  "icloud_backup_password": {
+    "message": "备份密码"
+  },
+  "icloud_restore": {
+    "message": "从文件恢复"
+  },
+  "icloud_restore_note": {
+    "message": "恢复会添加文件里的账号，并更新此浏览器中的同一账号。"
+  },
+  "icloud_empty_file": {
+    "message": "这个文件为空。绑定后点击「更新备份」，即可将首次备份写入该文件。"
+  },
+  "icloud_use_file": {
+    "message": "使用此文件"
+  },
+  "icloud_cancel": {
+    "message": "取消"
+  },
+  "icloud_authorize": {
+    "message": "授权访问此文件"
+  },
+  "icloud_permission_needed": {
+    "message": "请授权访问此文件。如果浏览器提供「每次访问时允许」，请选择它以保留重启后的访问权限。"
+  },
+  "icloud_update": {
+    "message": "更新备份"
+  },
+  "icloud_disconnect": {
+    "message": "解除文件绑定"
+  },
+  "icloud_ready": {
+    "message": "已绑定备份文件。"
+  },
+  "icloud_updated": {
+    "message": "备份已写入绑定的文件。"
+  },
+  "icloud_changed": {
+    "message": "绑定的文件已被修改。请先从文件恢复，再更新备份。"
+  },
+  "icloud_changed_retry": {
+    "message": "文件在操作期间发生了变化。请重新打开，读取最新内容。"
+  },
+  "icloud_invalid_file": {
+    "message": "请选择 Authenticator 加密 JSON 备份或空的 JSON 文件。"
+  },
+  "icloud_decrypt_failed": {
+    "message": "无法解密完整备份。请检查备份密码后重试。"
+  },
+  "icloud_backup_unreadable": {
+    "message": "已保留原备份。当前主密码无法备份部分账号，请先解锁或处理这些账号后重试。"
+  },
+  "icloud_missing_file": {
+    "message": "无法打开绑定的文件。请确认文件已下载到本机的 iCloud 云盘后重试。"
+  },
+  "icloud_binding_changed": {
+    "message": "另一个标签页更改了绑定的备份文件。请确认当前文件后重试。"
+  },
+  "icloud_locked": {
+    "message": "请先解锁 Authenticator，再刷新此标签页以访问备份文件。"
+  },
+  "icloud_unsupported": {
+    "message": "此浏览器无法绑定备份文件。仍可手动导入或导出备份。"
+  },
+  "icloud_disabled": {
+    "message": "管理员已禁用此备份功能。"
   }
 }

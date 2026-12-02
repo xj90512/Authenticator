@@ -11,11 +11,12 @@ Cloud backup requires an unlocked master password. OAuth access tokens are
 held by the browser or in extension session storage. Google processes the
 authorization and storage.
 
-In desktop Chrome and Firefox, the iCloud Drive option opens a save dialog for
-an encrypted backup. The extension uses the optional downloads permission to
-open the dialog. If you choose an iCloud Drive folder, your operating system
-syncs the file using your Apple Account. To restore, open a backup file manually
-and enter its backup password. Local import and export are also available.
+In desktop browsers with the File System Access API, the iCloud Drive option
+reads and updates the backup file you choose. Authenticator stores the browser's
+file reference and a content fingerprint in local extension storage. Access to
+the file is controlled by the browser. If the file is on iCloud Drive, your
+operating system syncs it using your Apple Account. You can unlink the file at
+any time. Local import and export are also available.
 
 Disconnect Google Drive from the backup screen to stop future uploads. You
 can also revoke the app's access in your Google Account and delete existing
